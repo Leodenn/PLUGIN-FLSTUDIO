@@ -74,12 +74,12 @@ void EqCurveComponent::paint(juce::Graphics& g) {
     constexpr float minDb = -14.0f;
     constexpr float maxDb = 14.0f;
 
-    auto freqToX = [&plot](double f) -> float {
+    auto freqToX = [&plot, minFreq, maxFreq](double f) -> float {
         const double norm = std::log(std::clamp(f, minFreq, maxFreq) / minFreq) / std::log(maxFreq / minFreq);
         return plot.getX() + static_cast<float>(norm) * plot.getWidth();
     };
 
-    auto dbToY = [&plot](float db) -> float {
+    auto dbToY = [&plot, minDb, maxDb](float db) -> float {
         const float norm = (db - minDb) / (maxDb - minDb);
         return plot.getBottom() - std::clamp(norm, 0.0f, 1.0f) * plot.getHeight();
     };

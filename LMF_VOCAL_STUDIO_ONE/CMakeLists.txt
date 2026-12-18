@@ -88,6 +88,8 @@ juce_add_plugin(LMFVocalStudioOne
     VST3_CAN_REPLACE_VST2 FALSE
 )
 
+set_target_properties(LMFVocalStudioOne PROPERTIES OUTPUT_NAME "LMFVocalStudioOne_SharedCode")
+
 juce_generate_juce_header(LMFVocalStudioOne)
 
 set(PLUGIN_SOURCES

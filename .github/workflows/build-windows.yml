@@ -10,11 +10,31 @@ on:
 jobs:
   build-windows-x64:
     name: Build Release x64 (VST3 + Standalone + Tests)
-    runs-on: windows-latest
+    runs-on: windows-2022
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+
+      - name: Verify Visual Studio 2022 C++ toolchain
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          if (-not (Test-Path $vswhere)) {
+            throw "Visual Studio locator was not found: $vswhere"
+          }
+
+          $vsPath = & $vswhere -latest -products '*' -version '[17.0,18.0)' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($vsPath)) {
+            throw 'Visual Studio 2022 with the MSVC x86/x64 C++ tools is not installed on this runner.'
+          }
+
+          $msbuild = Join-Path $vsPath 'MSBuild\Current\Bin\MSBuild.exe'
+          if (-not (Test-Path $msbuild)) {
+            throw "Visual Studio 2022 was located, but MSBuild was not found: $msbuild"
+          }
+
+          Write-Host "Visual Studio 2022 C++ toolchain found at: $vsPath"
 
       - name: Cache JUCE 9.0.7
         id: cache-juce
@@ -33,6 +53,7 @@ jobs:
           fetch-depth: 1
 
       - name: Configure CMake (Visual Studio 2022 x64)
+        shell: pwsh
         run: >
           cmake -S LMF_VOCAL_STUDIO_ONE -B LMF_VOCAL_STUDIO_ONE/build
           -G "Visual Studio 17 2022"
