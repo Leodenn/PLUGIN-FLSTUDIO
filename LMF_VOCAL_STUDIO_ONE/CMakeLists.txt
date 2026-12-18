@@ -1,0 +1,205 @@
+cmake_minimum_required(VERSION 3.22)
+
+project(LMFVocalStudioOne VERSION 1.0.0 LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+if(MSVC)
+    add_compile_options(/MP /utf-8)
+endif()
+
+# ------------------------------------------------------------------------------
+# JUCE 9.0.7 integration (prefers local/cached JUCE folder, falls back to FetchContent)
+# ------------------------------------------------------------------------------
+set(JUCE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/JUCE" CACHE PATH "Path to JUCE 9.0.7 source directory")
+
+if(EXISTS "${JUCE_PATH}/CMakeLists.txt")
+    message(STATUS "Using local JUCE from: ${JUCE_PATH}")
+    add_subdirectory("${JUCE_PATH}" JUCE EXCLUDE_FROM_ALL)
+else()
+    message(STATUS "Fetching JUCE 9.0.7 from GitHub...")
+    include(FetchContent)
+    FetchContent_Declare(
+        JUCE
+        GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
+        GIT_TAG 9.0.7
+        GIT_SHALLOW TRUE
+    )
+    FetchContent_MakeAvailable(JUCE)
+endif()
+
+# ------------------------------------------------------------------------------
+# Pure C++17 Real-Time DSP Core Library (no JUCE dependency for fast testing)
+# ------------------------------------------------------------------------------
+set(DSP_SOURCES
+    Source/DSP/NoiseGate.cpp
+    Source/DSP/NoiseReduction.cpp
+    Source/DSP/Equalizer.cpp
+    Source/DSP/Compressor.cpp
+    Source/DSP/DeEsser.cpp
+    Source/DSP/Reverb.cpp
+    Source/DSP/Delay.cpp
+    Source/DSP/StereoProcessor.cpp
+    Source/DSP/OutputProcessor.cpp
+)
+
+set(DSP_HEADERS
+    Source/DSP/DSPUtils.h
+    Source/DSP/NoiseGate.h
+    Source/DSP/NoiseReduction.h
+    Source/DSP/Equalizer.h
+    Source/DSP/Compressor.h
+    Source/DSP/DeEsser.h
+    Source/DSP/Reverb.h
+    Source/DSP/Delay.h
+    Source/DSP/StereoProcessor.h
+    Source/DSP/OutputProcessor.h
+)
+
+add_library(LMFDspCore STATIC ${DSP_SOURCES} ${DSP_HEADERS})
+target_include_directories(LMFDspCore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/Source")
+target_compile_features(LMFDspCore PUBLIC cxx_std_17)
+
+if(MSVC)
+    target_compile_options(LMFDspCore PRIVATE /W4 /WX- /fp:fast)
+else()
+    target_compile_options(LMFDspCore PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+# ------------------------------------------------------------------------------
+# LMF RECORD'S - VOCAL STUDIO ONE (VST3 + Standalone Plugin)
+# ------------------------------------------------------------------------------
+juce_add_plugin(LMFVocalStudioOne
+    COMPANY_NAME "LMF RECORD'S"
+    COMPANY_COPYRIGHT "Copyright (C) 2026 LMF RECORD'S (AGPL-3.0)"
+    PRODUCT_NAME "LMF RECORD'S - Vocal Studio One"
+    PLUGIN_MANUFACTURER_CODE Lmfr
+    PLUGIN_CODE Vso1
+    FORMATS VST3 Standalone
+    IS_SYNTH FALSE
+    NEEDS_MIDI_INPUT FALSE
+    NEEDS_MIDI_OUTPUT FALSE
+    IS_MIDI_EFFECT FALSE
+    EDITOR_WANTS_KEYBOARD_FOCUS FALSE
+    COPY_PLUGIN_AFTER_BUILD FALSE
+    VST3_CATEGORIES "Fx" "Dynamics" "EQ"
+    VST3_CAN_REPLACE_VST2 FALSE
+)
+
+juce_generate_juce_header(LMFVocalStudioOne)
+
+set(PLUGIN_SOURCES
+    Source/PluginProcessor.cpp
+    Source/PluginProcessor.h
+    Source/PluginEditor.cpp
+    Source/PluginEditor.h
+    Source/Presets/PresetManager.cpp
+    Source/Presets/PresetManager.h
+    Source/UI/LookAndFeel.cpp
+    Source/UI/LookAndFeel.h
+    Source/UI/ModulePanel.cpp
+    Source/UI/ModulePanel.h
+    Source/UI/MeterComponent.cpp
+    Source/UI/MeterComponent.h
+    Source/UI/KnobComponent.cpp
+    Source/UI/KnobComponent.h
+    Source/UI/EqCurveComponent.cpp
+    Source/UI/EqCurveComponent.h
+    Source/UI/WaveformComponent.cpp
+    Source/UI/WaveformComponent.h
+)
+
+target_sources(LMFVocalStudioOne PRIVATE ${PLUGIN_SOURCES})
+
+target_include_directories(LMFVocalStudioOne
+    PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/Source"
+)
+
+target_compile_definitions(LMFVocalStudioOne
+    PUBLIC
+        JUCE_WEB_BROWSER=0
+        JUCE_USE_CURL=0
+        JUCE_VST3_CAN_REPLACE_VST2=0
+        JUCE_DISPLAY_SPLASH_SCREEN=0
+)
+
+target_link_libraries(LMFVocalStudioOne
+    PRIVATE
+        LMFDspCore
+        juce::juce_audio_utils
+        juce::juce_dsp
+        juce::juce_gui_extra
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_warning_flags
+)
+
+# ------------------------------------------------------------------------------
+# Automated Testing & Performance Benchmark Suite
+# ------------------------------------------------------------------------------
+option(LMF_BUILD_TESTS "Build automated DSP and Plugin tests" ON)
+
+if(LMF_BUILD_TESTS)
+    enable_testing()
+
+    add_executable(LMFDSPTests Tests/DSPTests.cpp)
+    target_link_libraries(LMFDSPTests PRIVATE LMFDspCore)
+    target_compile_features(LMFDSPTests PRIVATE cxx_std_17)
+    add_test(NAME LMF_DSP_Unit_And_Benchmark_Tests COMMAND LMFDSPTests)
+
+    add_executable(LMFPluginTests
+        Tests/PluginTests.cpp
+        Source/PluginProcessor.cpp
+        Source/PluginProcessor.h
+        Source/Presets/PresetManager.cpp
+        Source/Presets/PresetManager.h
+        Source/PluginEditor.cpp
+        Source/PluginEditor.h
+        Source/UI/LookAndFeel.cpp
+        Source/UI/LookAndFeel.h
+        Source/UI/ModulePanel.cpp
+        Source/UI/ModulePanel.h
+        Source/UI/MeterComponent.cpp
+        Source/UI/MeterComponent.h
+        Source/UI/KnobComponent.cpp
+        Source/UI/KnobComponent.h
+        Source/UI/EqCurveComponent.cpp
+        Source/UI/EqCurveComponent.h
+        Source/UI/WaveformComponent.cpp
+        Source/UI/WaveformComponent.h
+    )
+    target_include_directories(LMFPluginTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source")
+    target_compile_definitions(LMFPluginTests
+        PRIVATE
+            JUCE_WEB_BROWSER=0
+            JUCE_USE_CURL=0
+            JUCE_VST3_CAN_REPLACE_VST2=0
+            JUCE_DISPLAY_SPLASH_SCREEN=0
+            JUCE_STANDALONE_APPLICATION=0
+            JucePlugin_Name="LMF RECORD'S - Vocal Studio One"
+            JucePlugin_Manufacturer="LMF RECORD'S"
+            JucePlugin_ManufacturerCode=0x4c6d6672
+            JucePlugin_PluginCode=0x56736f31
+            JucePlugin_IsSynth=0
+            JucePlugin_WantsMidiInput=0
+            JucePlugin_ProducesMidiOutput=0
+            JucePlugin_IsMidiEffect=0
+            JucePlugin_EditorRequiresKeyboardFocus=0
+            JucePlugin_Version=0x10000
+            JucePlugin_VersionString="1.0.0"
+    )
+    target_link_libraries(LMFPluginTests
+        PRIVATE
+            LMFDspCore
+            juce::juce_audio_processors
+            juce::juce_audio_utils
+            juce::juce_dsp
+            juce::juce_gui_extra
+            juce::juce_recommended_config_flags
+            juce::juce_recommended_warning_flags
+    )
+    add_test(NAME LMF_JUCE_Plugin_Integration_Tests COMMAND LMFPluginTests)
+endif()

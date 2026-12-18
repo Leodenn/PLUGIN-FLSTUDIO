@@ -1,0 +1,6 @@
+{
+  "name": "LMF RECORD'S - Vocal Studio One",
+  "description": "Native C++17 / JUCE 9.0.7 VST3 vocal processing plugin project for Windows x64 and FL Studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

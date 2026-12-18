@@ -1,0 +1,29 @@
+# Build directories
+build/
+out/
+cmake-build-*/
+JUCE/
+_deps/
+
+# IDE & OS
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.sln
+*.vcxproj*
+.DS_Store
+Thumbs.db
+
+# Compiled binaries & artifacts
+*.vst3
+*.dll
+*.exe
+*.lib
+*.pdb
+*.exp
+*.obj
+*.o
+*.a
+*.zip
