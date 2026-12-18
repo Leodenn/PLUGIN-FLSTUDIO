@@ -1,49 +1,58 @@
 # LMF RECORD'S – VOCAL STUDIO ONE
 
-Plugin VST3 profesional de procesamiento vocal en C++17 y **JUCE 9.0.7**, diseñado para **Windows x64** y compatible con **FL Studio**.
+Plugin **VST3** y aplicación **Standalone** de procesamiento vocal profesional desarrollado en **C++17** y **JUCE 9.0.7**, diseñado para **Windows 11 x64** y compatible con **FL Studio**.
 
-Distribuido bajo licencia **AGPL-3.0** con código fuente abierto y sin dependencias comerciales.
+Distribuido bajo licencia **AGPL-3.0** con código fuente abierto y cero dependencias comerciales o de pago.
 
 ## Cadena DSP en Tiempo Real (Latencia 0 muestras)
 
-1. **Noise Gate**: Puerta de ruido con detector estéreo enlazado, histéresis de 2 dB y controles `Threshold`, `Attack`, `Hold`, `Release` y `Range`.
-2. **Noise Reduction**: Reducción tradicional multibanda (3 bandas Linkwitz-Riley fase-coherente: Low/Rumble, Mid/Room, High/Hiss) mediante expansores dinámicos locales sin IA ni conexión. Controles `Amount`, `Sensitivity` y `Reduction`.
-3. **Equalizer**: Ecualizador de 3 bandas (`Low` Shelf 110 Hz, `Mid` Bell 1.8 kHz, `High` Shelf 8.5 kHz) con suavizado de parámetros y curva de respuesta en tiempo real calculada directamente desde los coeficientes biquad.
-4. **Compressor**: Compresor vocal feed-forward de codo suave (3 dB) con detector híbrido RMS/pico y medidor real de reducción de ganancia (`Threshold`, `Ratio`, `Attack`, `Release`, `Makeup Gain`).
-5. **De-Esser**: Detector paso-banda en sidechain (`Frequency` 3–10 kHz) y atenuación dinámica proporcional de sibilancias (`Threshold`, `Amount`).
-6. **Stereo**: Procesamiento Mid/Side mono-compatible (`Width` 0–200%, filtro paso-alto en Side) y contorno armónico de claridad (`Presence`).
-7. **Delay**: Línea de retardo estéreo preasignada con interpolación lineal fraccional, filtrado vocal en el lazo de feedback (`Time`, `Feedback`, `Mix`).
-8. **Reverb**: Red estéreo de 8 filtros comb amortiguados y 4 difusores all-pass con pre-delay y mezcla continua de carácter (`Room`, `Hall`, `Plate`, `Mix`).
-9. **Output**: Etapa de ganancia suavizada (`Gain`), limitador de picos en tiempo real (`Ceiling -0.3 dBFS`) y medidores de entrada, salida, reducción de ganancia y clipping.
+1. **Input Stage**: Ganancia de entrada suavizada (`-24` a `+12 dB`), medidor estéreo `L/R` e indicador de clipping independiente con reinicio por clic.
+2. **Noise Gate**: Puerta de ruido estéreo con histéresis de 2 dB, filtro key en sidechain (`Off`, `80 Hz HPF`, `120 Hz HPF`, `Vocal Band`), medidor de actividad y controles `Threshold`, `Attack`, `Hold`, `Release` y `Range`.
+3. **Noise Reduction**: Reducción tradicional de ruido multibanda offline (3 bandas Linkwitz-Riley LR4 fase-coherente) mediante expansores dinámicos con preservación de voz (`Intensity`, `Threshold`, `Attack`, `Release`, `Mode`: `Gentle` / `Standard` / `Aggressive`).
+4. **Equalizer (6 Bandas)**: Ecualizador vocal de 6 bandas reales con curva de respuesta en vivo (`High Pass`, `Low Shelf`, `Low Mid`, `Mid`, `High Mid`, `High Shelf`), activación independiente por banda y controles `Freq`, `Gain` y `Q`.
+5. **Compressor**: Compresor vocal feed-forward de codo variable (`Knee` Soft/Hard) con detector híbrido RMS/pico, medidor de reducción de ganancia (`GR`) y controles `Threshold`, `Ratio`, `Attack`, `Release`, `Knee` y `Makeup`.
+6. **De-Esser**: Detector paso-banda en sidechain (`Freq` 1–16 kHz) y atenuación dinámica de sibilancias (`Threshold`, `Attack`, `Release`, `Intensity`).
+7. **Presence / Stereo**: Contorno de claridad vocal (`Presence`), expansión Mid/Side mono-compatible (`Width` 0–200% con paso-alto de 160 Hz en Side) y `Pan`.
+8. **Delay**: Línea de retardo preasignada sin asignaciones en tiempo real (`Mono`, `Stereo`, `Ping Pong`) con filtros `Low Cut` / `High Cut` en el lazo de feedback (`Mix`, `Time`, `Feedback`).
+9. **Reverb**: Red estéreo de 8 filtros comb amortiguados y 4 difusores all-pass (`Room`, `Hall`, `Plate`) con controles `Room Size`, `Decay`, `Damping`, `Wet/Dry` y `Pre-Delay`.
+10. **Output & Protection Limiter**: Modo analógico opcional (`Analog Mode`), ganancia de salida (`Output Gain`), limitador de picos en tiempo real (`Threshold`, `Ceiling`), medidor de salida e indicador de clipping.
 
-> Nota técnica: El limitador de salida atenúa picos transitorios dentro del plugin, pero no garantiza protección absoluta contra sobrecargas producidas en etapas posteriores de la cadena del DAW. La reducción de ruido tradicional atenúa ruido de fondo estacionario según el umbral configurado y no elimina automáticamente cualquier tipo de ruido complejo.
+> Nota técnica: El limitador de salida atenúa picos transitorios dentro del plugin, pero no garantiza protección absoluta contra sobrecargas producidas en etapas posteriores del mezclador del DAW. La reducción de ruido tradicional atenúa ruido de fondo estacionario sin requerir IA ni conexión a internet.
 
-## Funciones Generales
+## Presets Incluidos (8 Presets de Fábrica)
 
-- Activación/desactivación individual por cada uno de los 9 módulos.
-- **Global Bypass** y comparación **A/B** persistente.
-- Presets integrados: *Vocal Natural*, *Studio Clean*, *Vocal Presence*, *Podcast* y *Warm Voice*, además de guardar y cargar presets en disco.
-- Restauración de valores predeterminados.
-- Automatización completa de parámetros en FL Studio y guardado/restauración del estado del proyecto.
-- Interfaz luminosa moderna (blanco/gris claro, texto oscuro, dorado LMF RECORD'S, azul eléctrico activo, verde señal, rojo clipping) con renderizado optimizado a ~30 FPS fuera del hilo de audio.
+- `Clean Vocal`
+- `Warm Vocal`
+- `Deep Voice`
+- `Bright Vocal`
+- `Podcast`
+- `Rap Vocal`
+- `Pop Vocal`
+- `Studio Recording`
 
-## Compilación en Windows x64
+Además incluye comparación **A / B** con función **Copy**, **Global Bypass**, restauración a valores por defecto (`Default` / `RESET`), y guardado/carga de presets `.lmfvocal` en disco.
 
-### Requisitos
-- CMake >= 3.22
-- Visual Studio 2022 (MSVC x64) o Build Tools
-- Git (para descargar JUCE 9.0.7 automáticamente si no existe la carpeta `JUCE/`)
+## Compilación en Windows 11 x64
 
-### Comandos
+### Comandos CMake
 ```powershell
-cmake -B build -G "Visual Studio 17 2022" -A x64
-cmake --build build --config Release
-ctest --test-dir build -C Release --output-on-failure
+cmake -S LMF_VOCAL_STUDIO_ONE -B LMF_VOCAL_STUDIO_ONE/build -G "Visual Studio 17 2022" -A x64 -DLMF_BUILD_TESTS=ON
+cmake --build LMF_VOCAL_STUDIO_ONE/build --config Release --parallel 2
+ctest --test-dir LMF_VOCAL_STUDIO_ONE/build -C Release --output-on-failure
 ```
 
-El plugin compilado se genera en:
-`build/LMFVocalStudioOne_artefacts/Release/VST3/LMF RECORD'S - Vocal Studio One.vst3`
+El plugin VST3 y el ejecutable Standalone se generan dentro de:
+- `LMF_VOCAL_STUDIO_ONE/build/LMFVocalStudioOne_artefacts/Release/VST3/LMF RECORD'S - Vocal Studio One.vst3`
+- `LMF_VOCAL_STUDIO_ONE/build/LMFVocalStudioOne_artefacts/Release/Standalone/LMF RECORD'S - Vocal Studio One.exe`
 
-## Compilación automática en GitHub Actions
+## Compilación Automática en GitHub Actions
 
-El repositorio incluye `.github/workflows/build-windows.yml`, que descarga **JUCE 9.0.7**, compila en `windows-latest` (Release x64), ejecuta las pruebas automatizadas y publica el archivo `.vst3` empaquetado como artefacto descargable.
+El repositorio incluye el workflow en la ruta raíz obligatoria `/.github/workflows/build-windows.yml`, que descarga **JUCE 9.0.7**, compila el proyecto en `windows-latest` (`Release x64`), ejecuta `ctest` y `LMFDSPTests.exe`, verifica la generación del paquete `.vst3` + Standalone, y publica el artefacto descargable `LMF_RECORDS_Vocal_Studio_One_Win64.zip`.
+
+## Instalación en FL Studio (Windows 11 x64)
+
+1. Descarga el artefacto `LMF_RECORDS_Vocal_Studio_One_Win64.zip` desde GitHub Actions y descomprímelo.
+2. Copia la carpeta completa `LMF RECORD'S - Vocal Studio One.vst3` (de la carpeta `VST3\`) dentro de:
+   `C:\Program Files\Common Files\VST3\`
+3. Abre **FL Studio** → `Options` → `Manage plugins` → activa **Verify plugins** → pulsa **Find installed plugins**.
+4. Busca **LMF RECORD'S - Vocal Studio One** en la lista de efectos y cárgalo en un canal vocal del Mixer.

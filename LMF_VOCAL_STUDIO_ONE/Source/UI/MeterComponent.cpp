@@ -98,31 +98,39 @@ void MeterComponent::mouseDown(const juce::MouseEvent& /*event*/) {
 void MeterComponent::paint(juce::Graphics& g) {
     const auto bounds = getLocalBounds().toFloat();
     g.setColour(Colors::recessedBg);
-    g.fillRoundedRectangle(bounds, 4.0f);
-    g.setColour(Colors::borderMetal);
-    g.drawRoundedRectangle(bounds.reduced(0.5f), 4.0f, 1.0f);
+    g.fillRoundedRectangle(bounds, 5.0f);
+    g.setColour(Colors::borderLight);
+    g.drawRoundedRectangle(bounds.reduced(0.5f), 5.0f, 1.0f);
 
     auto inner = bounds.reduced(4.0f, 4.0f);
 
     if (title_.isNotEmpty()) {
-        g.setFont(StudioLookAndFeel::makeFont(8.5f, true));
+        g.setFont(StudioLookAndFeel::makeFont(8.0f, true));
         g.setColour(Colors::textSecondary);
-        g.drawText(title_, inner.removeFromTop(11.0f), juce::Justification::centred, false);
+        g.drawText(title_, inner.removeFromTop(10.0f), juce::Justification::centred, false);
         inner.removeFromTop(2.0f);
     }
 
     constexpr int kSegments = 16;
 
     if (mode_ == Mode::StereoLevel) {
-        const auto scaleArea = inner.removeFromRight(18.0f);
+        // Explicit Clipping Indicator LED at top of stereo meters (Red when clipped, click to reset)
+        const auto clipRect = inner.removeFromTop(10.0f);
+        g.setColour(clipping_ ? Colors::ledRed : Colors::borderStrong.withAlpha(0.35f));
+        g.fillRoundedRectangle(clipRect.reduced(1.0f, 0.5f), 2.5f);
+        g.setFont(StudioLookAndFeel::makeFont(7.0f, true));
+        g.setColour(clipping_ ? juce::Colours::white : Colors::textMuted);
+        g.drawText("CLIP", clipRect, juce::Justification::centred, false);
+        inner.removeFromTop(2.5f);
+
+        const auto scaleArea = inner.removeFromRight(17.0f);
         const float barW = std::max(4.0f, (inner.getWidth() - 3.0f) * 0.5f);
         const auto barL = inner.removeFromLeft(barW);
         inner.removeFromLeft(3.0f);
         const auto barR = inner.removeFromLeft(barW);
 
-        // dB scale ticks
-        g.setFont(StudioLookAndFeel::makeFont(7.5f, false));
-        g.setColour(Colors::textMuted);
+        g.setFont(StudioLookAndFeel::makeFont(7.2f, false));
+        g.setColour(Colors::textSecondary);
         for (int idx = 0; idx < 5; ++idx) {
             const float norm = static_cast<float>(idx) / 4.0f;
             const int dbVal = static_cast<int>(std::round(minDb_ * norm));
@@ -151,7 +159,7 @@ void MeterComponent::paint(juce::Graphics& g) {
                 }
 
                 const bool lit = (s < activeSegs) || (peakNorm > 0.02f && s == peakSeg);
-                g.setColour(lit ? segCol : segCol.withAlpha(0.14f));
+                g.setColour(lit ? segCol : segCol.withAlpha(0.18f));
                 g.fillRoundedRectangle(segRect, 1.0f);
             }
         };
@@ -159,9 +167,9 @@ void MeterComponent::paint(juce::Graphics& g) {
         drawSegBar(barL, displayL_, peakHoldL_);
         drawSegBar(barR, displayR_, peakHoldR_);
     } else if (mode_ == Mode::GainReduction) {
-        const auto scaleArea = inner.removeFromRight(18.0f);
-        g.setFont(StudioLookAndFeel::makeFont(7.5f, false));
-        g.setColour(Colors::textMuted);
+        const auto scaleArea = inner.removeFromRight(17.0f);
+        g.setFont(StudioLookAndFeel::makeFont(7.2f, false));
+        g.setColour(Colors::textSecondary);
         for (int idx = 0; idx < 5; ++idx) {
             const int dbVal = -idx * 6;
             const float y = scaleArea.getY() + (static_cast<float>(idx) / 4.0f) * (scaleArea.getHeight() - 8.0f);
@@ -174,17 +182,15 @@ void MeterComponent::paint(juce::Graphics& g) {
         const int activeSegs = static_cast<int>(std::round(norm * kSegments));
         const float segH = (bar.getHeight() - (kSegments - 1) * 1.5f) / static_cast<float>(kSegments);
 
-        // Top-down amber/orange GR segments
         for (int s = 0; s < kSegments; ++s) {
             const float y = bar.getY() + static_cast<float>(s) * (segH + 1.5f);
             const juce::Rectangle<float> segRect(bar.getX(), y, bar.getWidth(), std::max(1.5f, segH));
             const bool lit = (s < activeSegs);
             const auto col = (s > kSegments * 0.72f) ? Colors::ledRed : Colors::ledAmber;
-            g.setColour(lit ? col : col.withAlpha(0.14f));
+            g.setColour(lit ? col : col.withAlpha(0.18f));
             g.fillRoundedRectangle(segRect, 1.0f);
         }
     } else {
-        // Gate Activity (bottom-up green LED bar)
         const auto bar = inner.reduced(3.0f, 2.0f);
         const int activeSegs = static_cast<int>(std::round(displayGate_ * kSegments));
         const float segH = (bar.getHeight() - (kSegments - 1) * 1.5f) / static_cast<float>(kSegments);
@@ -193,7 +199,7 @@ void MeterComponent::paint(juce::Graphics& g) {
             const float y = bar.getBottom() - static_cast<float>(s + 1) * segH - static_cast<float>(s) * 1.5f;
             const juce::Rectangle<float> segRect(bar.getX(), y, bar.getWidth(), std::max(1.5f, segH));
             const bool lit = (s < activeSegs);
-            g.setColour(lit ? Colors::ledGreen : Colors::ledGreen.withAlpha(0.14f));
+            g.setColour(lit ? Colors::ledGreen : Colors::ledGreen.withAlpha(0.18f));
             g.fillRoundedRectangle(segRect, 1.0f);
         }
     }

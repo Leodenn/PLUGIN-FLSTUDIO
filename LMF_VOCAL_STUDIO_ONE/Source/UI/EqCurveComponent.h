@@ -9,20 +9,17 @@ class EqCurveComponent : public juce::Component {
 public:
     EqCurveComponent();
 
-    void setTargetParameters(bool active, float lowDb, float midDb, float highDb, double sampleRate);
+    void setTargetParameters(const lmf::dsp::Equalizer::Parameters& params,
+                             int selectedBand,
+                             double sampleRate);
     void tickAnimation();
 
     void paint(juce::Graphics& g) override;
 
 private:
-    bool active_ = true;
-    float targetLow_ = -2.0f;
-    float targetMid_ = 0.0f;
-    float targetHigh_ = 3.0f;
-
-    float displayLow_ = -2.0f;
-    float displayMid_ = 0.0f;
-    float displayHigh_ = 3.0f;
+    lmf::dsp::Equalizer::Parameters target_;
+    lmf::dsp::Equalizer::Parameters display_;
+    int selectedBand_ = 3;
     float activeBlend_ = 1.0f;
     double sampleRate_ = 48000.0;
 };

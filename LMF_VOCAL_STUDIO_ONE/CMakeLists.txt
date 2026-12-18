@@ -63,7 +63,7 @@ target_include_directories(LMFDspCore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/Source
 target_compile_features(LMFDspCore PUBLIC cxx_std_17)
 
 if(MSVC)
-    target_compile_options(LMFDspCore PRIVATE /W4 /WX- /fp:fast)
+    target_compile_options(LMFDspCore PRIVATE /W4 /WX- /fp:precise)
 else()
     target_compile_options(LMFDspCore PRIVATE -Wall -Wextra -Wpedantic)
 endif()

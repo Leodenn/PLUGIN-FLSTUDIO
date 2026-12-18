@@ -5,36 +5,44 @@
 namespace lmf::ui {
 
 namespace Colors {
-    inline const juce::Colour chassisDark      { 0xFF0C0E13 };
-    inline const juce::Colour headerBar        { 0xFF12151C };
-    inline const juce::Colour panelBg          { 0xFF141820 };
-    inline const juce::Colour panelBgTop       { 0xFF1A1F29 };
-    inline const juce::Colour recessedBg       { 0xFF0A0C10 };
-    inline const juce::Colour borderMetal      { 0xFF282E3B };
-    inline const juce::Colour borderHighlight  { 0xFF3A4254 };
+    // Clean, modern LIGHT Studio Palette
+    inline const juce::Colour chassisLight     { 0xFFF1F4F8 }; // Main light studio canvas
+    inline const juce::Colour chassisBottom    { 0xFFE6ECF3 }; // Subtle canvas gradient bottom
+    inline const juce::Colour headerBar        { 0xFFFFFFFF }; // Crisp white header/footer
+    inline const juce::Colour panelBg          { 0xFFFAFCFE }; // White-tinted card bottom
+    inline const juce::Colour panelBgTop       { 0xFFFFFFFF }; // Pure white card top
+    inline const juce::Colour recessedBg       { 0xFFEBEEF4 }; // Clean recessed display well
+    inline const juce::Colour pillBg           { 0xFFF4F6FA }; // Value readout background
+    inline const juce::Colour borderLight      { 0xFFD5DEE8 }; // Crisp hairline border
+    inline const juce::Colour borderStrong     { 0xFFB8C4D4 }; // Highlighted border
 
-    inline const juce::Colour textPrimary      { 0xFFF1F5F9 };
-    inline const juce::Colour textSecondary    { 0xFF9AA3B2 };
-    inline const juce::Colour textMuted        { 0xFF5D6678 };
+    inline const juce::Colour textPrimary      { 0xFF181C24 }; // Soft dark slate
+    inline const juce::Colour textSecondary    { 0xFF4B5565 }; // Medium slate
+    inline const juce::Colour textMuted        { 0xFF8C97A8 }; // Muted cool gray
 
-    inline const juce::Colour gold             { 0xFFE5AE3A };
-    inline const juce::Colour goldBright       { 0xFFF7CA63 };
-    inline const juce::Colour goldDark         { 0xFF9E7222 };
+    // Brand Gold & Electric Blue Active Highlights
+    inline const juce::Colour gold             { 0xFFC5963B }; // Signature LMF Gold
+    inline const juce::Colour goldBright       { 0xFFDCA842 }; // Luminous Gold highlight
+    inline const juce::Colour goldDark         { 0xFF946B1E }; // Deep gold text contrast
 
-    // 9 Module signature accent colors
-    inline const juce::Colour modGate          { 0xFF2CE56B };
-    inline const juce::Colour modNR            { 0xFF1BC7F5 };
-    inline const juce::Colour modEQ            { 0xFFE5AE3A };
-    inline const juce::Colour modComp          { 0xFFF03D45 };
-    inline const juce::Colour modDeEss         { 0xFFA855F7 };
-    inline const juce::Colour modReverb        { 0xFF28B8F0 };
-    inline const juce::Colour modDelay         { 0xFFEC4899 };
-    inline const juce::Colour modStereo        { 0xFF38BDF8 };
-    inline const juce::Colour modLimiter       { 0xFFF59E0B };
+    inline const juce::Colour electricBlue     { 0xFF0070F3 }; // Active / Highlighted controls
+    inline const juce::Colour electricBlueSoft { 0xFF3B8DF6 }; // Secondary blue accent
 
-    inline const juce::Colour ledGreen         { 0xFF22E565 };
-    inline const juce::Colour ledAmber         { 0xFFF5B727 };
-    inline const juce::Colour ledRed           { 0xFFEF4444 };
+    // Module Header Accents (Clean studio coding: Electric Blue / Gold / Signal colors)
+    inline const juce::Colour modGate          { 0xFF16A34A }; // Signal green
+    inline const juce::Colour modNR            { 0xFF0070F3 }; // Electric blue
+    inline const juce::Colour modEQ            { 0xFFC5963B }; // Gold
+    inline const juce::Colour modComp          { 0xFF0070F3 }; // Electric blue
+    inline const juce::Colour modDeEss         { 0xFF2563EB }; // Cobalt electric blue
+    inline const juce::Colour modReverb        { 0xFF0284C7 }; // Azure blue
+    inline const juce::Colour modDelay         { 0xFF0070F3 }; // Electric blue
+    inline const juce::Colour modStereo        { 0xFF0EA5E9 }; // Sky electric blue
+    inline const juce::Colour modLimiter       { 0xFFC5963B }; // Gold
+
+    // Signal / Metering LEDs
+    inline const juce::Colour ledGreen         { 0xFF16A34A }; // Normal signal
+    inline const juce::Colour ledAmber         { 0xFFD97706 }; // Gain reduction / caution
+    inline const juce::Colour ledRed           { 0xFFDC2626 }; // Clipping / Bypass
 }
 
 class StudioLookAndFeel : public juce::LookAndFeel_V4 {

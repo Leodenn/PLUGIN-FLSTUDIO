@@ -16,8 +16,11 @@ void Reverb::prepare(double sampleRate, int /*maxBlockSize*/) noexcept {
     for (int ch = 0; ch < kMaxChannels; ++ch) {
         const int spread = (ch == 1) ? static_cast<int>(std::round(kStereoSpread44k * srScale)) : 0;
         for (int c = 0; c < kNumCombs; ++c) {
-            const int len = std::max(32, static_cast<int>(std::round(kCombLengths44k[static_cast<size_t>(c)] * srScale)) + spread);
-            combs_[static_cast<size_t>(ch)][static_cast<size_t>(c)].allocate(len);
+            const int baseLen = std::max(32, static_cast<int>(std::round(kCombLengths44k[static_cast<size_t>(c)] * srScale)) + spread);
+            baseCombLengths_[static_cast<size_t>(ch)][static_cast<size_t>(c)] = baseLen;
+            // Preallocate up to 1.4x base length for Room Size 100%
+            const int maxLen = static_cast<int>(std::ceil(baseLen * 1.42)) + 4;
+            combs_[static_cast<size_t>(ch)][static_cast<size_t>(c)].allocate(maxLen);
         }
         for (int a = 0; a < kNumAllpasses; ++a) {
             const int len = std::max(16, static_cast<int>(std::round(kAllpassLengths44k[static_cast<size_t>(a)] * srScale)) + spread);
@@ -64,17 +67,29 @@ void Reverb::reset() noexcept {
 
 void Reverb::setParameters(const Parameters& params) noexcept {
     params_.active = params.active;
+    params_.roomSizePct = std::clamp(params.roomSizePct, 0.0f, 100.0f);
+    params_.decaySec = std::clamp(params.decaySec, 0.1f, 10.0f);
+    params_.dampingPct = std::clamp(params.dampingPct, 0.0f, 100.0f);
     params_.mixPct = std::clamp(params.mixPct, 0.0f, 100.0f);
     params_.predelayMs = std::clamp(params.predelayMs, 0.0f, 200.0f);
-    params_.decaySec = std::clamp(params.decaySec, 0.1f, 10.0f);
-    params_.tonePct = std::clamp(params.tonePct, 0.0f, 100.0f);
     params_.type = params.type;
 
     updateCharacterTargets();
 }
 
 void Reverb::updateCharacterTargets() noexcept {
-    // Map Decay (0.1..10.0s) into musical comb feedback, scaled by Reverb Type
+    // Scale comb delay lengths between 0.55x (tight room) and 1.38x (large space) with zero reallocation
+    const float sizeScale = 0.55f + (params_.roomSizePct * 0.01f) * 0.83f;
+    for (int ch = 0; ch < kMaxChannels; ++ch) {
+        for (int c = 0; c < kNumCombs; ++c) {
+            const int base = baseCombLengths_[static_cast<size_t>(ch)][static_cast<size_t>(c)];
+            if (base > 0) {
+                combs_[static_cast<size_t>(ch)][static_cast<size_t>(c)].setActiveLength(
+                    static_cast<int>(std::round(static_cast<float>(base) * sizeScale)));
+            }
+        }
+    }
+
     const float normDecay = std::clamp((std::log10(params_.decaySec) - std::log10(0.1f))
                                            / (std::log10(10.0f) - std::log10(0.1f)),
                                        0.0f, 1.0f);
@@ -85,8 +100,8 @@ void Reverb::updateCharacterTargets() noexcept {
 
     switch (params_.type) {
         case Type::Room:
-            typeFeedbackBias = -0.06f;
-            typeDampBias = 0.08f;
+            typeFeedbackBias = -0.05f;
+            typeDampBias = 0.06f;
             typeGain = 0.034f;
             break;
         case Type::Hall:
@@ -96,16 +111,16 @@ void Reverb::updateCharacterTargets() noexcept {
             break;
         case Type::Plate:
             typeFeedbackBias = 0.0f;
-            typeDampBias = -0.14f; // Brighter metallic vocal sheen
+            typeDampBias = -0.12f;
             typeGain = 0.042f;
             break;
     }
 
-    const float targetFeedback = std::clamp(0.45f + normDecay * 0.45f + typeFeedbackBias, 0.35f, 0.92f);
+    const float targetFeedback = std::clamp(0.42f + normDecay * 0.48f + typeFeedbackBias, 0.35f, 0.92f);
 
-    // Tone 0% -> high damping (dark), Tone 100% -> low damping (bright)
-    const float toneNorm = params_.tonePct * 0.01f;
-    const float targetDamp = std::clamp((1.0f - toneNorm) * 0.62f + 0.08f + typeDampBias, 0.04f, 0.72f);
+    // Damping 0% -> low damping (bright), 100% -> high damping (dark/warm)
+    const float dampNorm = params_.dampingPct * 0.01f;
+    const float targetDamp = std::clamp(0.06f + dampNorm * 0.64f + typeDampBias, 0.04f, 0.74f);
 
     const float targetPredelaySamples = std::clamp(
         static_cast<float>(sampleRate_ * static_cast<double>(params_.predelayMs) * 0.001),

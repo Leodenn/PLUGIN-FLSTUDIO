@@ -131,9 +131,9 @@ struct FullChain {
         eq.process(ch, numCh, numSamples);
         comp.process(ch, numCh, numSamples);
         deess.process(ch, numCh, numSamples);
-        reverb.process(ch, numCh, numSamples);
-        delay.process(ch, numCh, numSamples);
         stereo.process(ch, numCh, numSamples);
+        delay.process(ch, numCh, numSamples);
+        reverb.process(ch, numCh, numSamples);
         out.process(ch, numCh, numSamples);
     }
 };
@@ -144,22 +144,20 @@ void testNoiseGateAndKeyFilter() {
     p.active = true;
     p.thresholdDb = -30.0f;
     p.attackMs = 1.0f;
-    p.holdMs = 20.0f;
+    p.holdMs = 40.0f;
     p.releaseMs = 40.0f;
     p.rangeDb = -80.0f;
     p.keyFilter = NoiseGate::KeyFilterMode::HighPass120Hz;
     gate.setParameters(p);
     gate.prepare(48000.0, 512);
 
-    // Sub-bass 40 Hz rumble should be rejected by 120 Hz Key Filter so gate stays closed
     AudioBuf rumble(2, 4800);
-    rumble.fillSine(48000.0, 40.0, 0.1f, 0.1f); // -20 dBFS at 40 Hz, attenuated below -30 by 120Hz HPF
+    rumble.fillSine(48000.0, 40.0, 0.1f, 0.1f);
     const float rumbleIn = rumble.rms();
     gate.process(rumble.ptrs, 2, rumble.samples);
     assert(rumble.isAllFinite());
     assert(rumble.rms() < rumbleIn * 0.25f);
 
-    // Vocal 500 Hz tone opens gate cleanly
     AudioBuf loud(2, 4800);
     loud.fillSine(48000.0, 500.0, 0.5f, 0.5f);
     gate.process(loud.ptrs, 2, loud.samples);
@@ -167,7 +165,11 @@ void testNoiseGateAndKeyFilter() {
     assert(gate.isGateOpen());
     assert(loud.rms() > 0.25f);
 
-    // Bypass check
+    // Hold stage check: after vocal stops, gate remains open briefly during Hold
+    AudioBuf silence(2, 480); // 10 ms < 40 ms hold
+    gate.process(silence.ptrs, 2, silence.samples);
+    assert(gate.isGateOpen());
+
     p.active = false;
     gate.setParameters(p);
     AudioBuf bypassBuf(2, 512);
@@ -205,33 +207,53 @@ void testNoiseReductionModes() {
     assert(std::abs(loud.rms() - loudBefore) < loudBefore * 0.15f);
 }
 
-void testEqualizer() {
+void testSixBandEqualizer() {
     Equalizer eq;
     Equalizer::Parameters p;
     p.active = true;
-    p.lowDb = 9.0f;
-    p.midDb = 0.0f;
-    p.highDb = -9.0f;
+    p.bands[Equalizer::HighPass]  = { true,  150.0f,   0.0f, 0.707f };
+    p.bands[Equalizer::LowShelf]  = { false, 120.0f,   0.0f, 0.707f };
+    p.bands[Equalizer::LowMid]    = { true,  350.0f,  -6.0f, 1.4f   };
+    p.bands[Equalizer::Mid]       = { true,  1500.0f,  6.0f, 1.2f   };
+    p.bands[Equalizer::HighMid]   = { true,  4500.0f,  5.0f, 1.2f   };
+    p.bands[Equalizer::HighShelf] = { true,  9000.0f, -8.0f, 0.707f };
     eq.setParameters(p);
     eq.prepare(48000.0, 512);
 
-    AudioBuf lowTone(2, 4800);
-    lowTone.fillSine(48000.0, 70.0, 0.25f, 0.25f);
-    const float lowIn = lowTone.rms();
-    eq.process(lowTone.ptrs, 2, lowTone.samples);
-    assert(lowTone.isAllFinite());
-    assert(lowTone.rms() > lowIn * 1.8f);
+    // 1. High-Pass filter attenuates 40 Hz sub-bass
+    AudioBuf subTone(2, 4800);
+    subTone.fillSine(48000.0, 40.0, 0.25f, 0.25f);
+    const float subIn = subTone.rms();
+    eq.process(subTone.ptrs, 2, subTone.samples);
+    assert(subTone.isAllFinite());
+    assert(subTone.rms() < subIn * 0.25f);
 
+    // 2. Mid Bell boosts 1500 Hz
     eq.reset();
-    AudioBuf highTone(2, 4800);
-    highTone.fillSine(48000.0, 12000.0, 0.25f, 0.25f);
-    const float highIn = highTone.rms();
-    eq.process(highTone.ptrs, 2, highTone.samples);
-    assert(highTone.isAllFinite());
-    assert(highTone.rms() < highIn * 0.6f);
+    AudioBuf midTone(2, 4800);
+    midTone.fillSine(48000.0, 1500.0, 0.25f, 0.25f);
+    const float midIn = midTone.rms();
+    eq.process(midTone.ptrs, 2, midTone.samples);
+    assert(midTone.isAllFinite());
+    assert(midTone.rms() > midIn * 1.6f);
 
-    assert(Equalizer::computeResponseDb(70.0, 48000.0, p) > 5.0f);
-    assert(Equalizer::computeResponseDb(12000.0, 48000.0, p) < -5.0f);
+    // 3. High Shelf attenuates 14 kHz air
+    eq.reset();
+    AudioBuf airTone(2, 4800);
+    airTone.fillSine(48000.0, 14000.0, 0.25f, 0.25f);
+    const float airIn = airTone.rms();
+    eq.process(airTone.ptrs, 2, airTone.samples);
+    assert(airTone.isAllFinite());
+    assert(airTone.rms() < airIn * 0.65f);
+
+    // 4. Magnitude response curve matches actual DSP behavior
+    assert(Equalizer::computeResponseDb(40.0, 48000.0, p) < -12.0f);
+    assert(Equalizer::computeResponseDb(1500.0, 48000.0, p) > 4.0f);
+    assert(Equalizer::computeResponseDb(14000.0, 48000.0, p) < -4.0f);
+
+    // 5. Independent band deactivation test
+    p.bands[Equalizer::Mid].enabled = false;
+    assert(std::abs(Equalizer::computeResponseDb(1500.0, 48000.0, p)) < 1.5f);
 }
 
 void testCompressorKneeAndMakeup() {
@@ -343,15 +365,16 @@ void testDelayPingPongAndReverbTypes() {
     for (int i = 2350; i < 2450; ++i) echoL = std::max(echoL, std::abs(impulse.ch0[static_cast<size_t>(i)]));
     for (int i = 4750; i < 4850; ++i) echoR = std::max(echoR, std::abs(impulse.ch1[static_cast<size_t>(i)]));
     assert(echoL > 0.1f);
-    assert(echoR > 0.02f); // Ping-pong bounce to right channel
+    assert(echoR > 0.02f);
 
     Reverb rev;
     Reverb::Parameters rp;
     rp.active = true;
+    rp.roomSizePct = 75.0f;
+    rp.decaySec = 2.8f;
+    rp.dampingPct = 40.0f;
     rp.mixPct = 50.0f;
     rp.predelayMs = 20.0f;
-    rp.decaySec = 2.5f;
-    rp.tonePct = 60.0f;
     rp.type = Reverb::Type::Hall;
     rev.setParameters(rp);
     rev.prepare(48000.0, 512);
@@ -373,8 +396,8 @@ void testOutputLimiterAnalogAndStability() {
     OutputProcessor out;
     OutputProcessor::Parameters op;
     op.active = true;
-    op.inputGainDb = 0.0f;
-    op.outputGainDb = 9.0f;
+    op.inputGainDb = 6.0f;
+    op.outputGainDb = 6.0f;
     op.analogMode = true;
     op.limiterEnabled = true;
     op.limiterThresholdDb = -3.0f;
@@ -384,6 +407,7 @@ void testOutputLimiterAnalogAndStability() {
 
     AudioBuf hot(2, 4800);
     hot.fillSine(48000.0, 440.0, 0.5f, 0.5f);
+    out.processInput(hot.ptrs, 2, hot.samples);
     out.process(hot.ptrs, 2, hot.samples);
     assert(hot.isAllFinite());
     assert(hot.maxAbs() <= 1.0f);
@@ -403,15 +427,24 @@ void testMultiSampleRateAndBlockSizes() {
     const double sampleRates[] = { 44100.0, 48000.0, 88200.0, 96000.0, 192000.0 };
     const int blockSizes[] = { 16, 32, 64, 73, 128, 256, 512, 1024, 2048 };
 
+    Equalizer::Parameters eqP;
+    eqP.active = true;
+    eqP.bands[Equalizer::HighPass]  = { true, 120.0f, 0.0f, 0.707f };
+    eqP.bands[Equalizer::LowShelf]  = { true, 120.0f, 6.0f, 0.707f };
+    eqP.bands[Equalizer::LowMid]    = { true, 350.0f, -6.0f, 1.2f };
+    eqP.bands[Equalizer::Mid]       = { true, 1600.0f, 6.0f, 1.1f };
+    eqP.bands[Equalizer::HighMid]   = { true, 4000.0f, 4.0f, 1.1f };
+    eqP.bands[Equalizer::HighShelf] = { true, 9000.0f, 6.0f, 0.707f };
+
     for (double sr : sampleRates) {
         for (int bs : blockSizes) {
             for (int ch : { 1, 2 }) {
                 FullChain chain;
                 chain.prepare(sr, bs);
-                chain.eq.setParameters({ true, 12.0f, -12.0f, 12.0f });
+                chain.eq.setParameters(eqP);
                 chain.comp.setParameters({ true, -35.0f, 12.0f, 0.5f, 20.0f, 50.0f, 12.0f });
                 chain.delay.setParameters({ true, 45.0f, 950.0f, 80.0f, 200.0f, 8000.0f, Delay::Type::PingPong });
-                chain.reverb.setParameters({ true, 40.0f, 120.0f, 6.0f, 70.0f, Reverb::Type::Plate });
+                chain.reverb.setParameters({ true, 85.0f, 6.0f, 35.0f, 40.0f, 120.0f, Reverb::Type::Plate });
                 chain.out.setParameters({ true, 0.0f, 6.0f, true, true, -2.0f, -0.3f });
 
                 AudioBuf buf(ch, bs);
@@ -428,24 +461,27 @@ void testMultiSampleRateAndBlockSizes() {
 }
 
 void runCpuBenchmark() {
-    std::cout << "\n=== LMF VOCAL STUDIO ONE - DSP BENCHMARK (48 kHz Stereo, All 9 Modules + Analog Active) ===\n";
+    std::cout << "\n=== LMF VOCAL STUDIO ONE - DSP BENCHMARK (48 kHz Stereo, All 9 Modules + 6-Band EQ + Analog) ===\n";
     std::cout << "Declared Plugin Latency: 0 samples (0.00 ms)\n";
 
     const double sampleRate = 48000.0;
     const int bufferSizes[] = { 64, 128, 256, 512, 1024 };
+
+    Equalizer::Parameters eqP;
+    eqP.active = true;
 
     for (int bs : bufferSizes) {
         FullChain chain;
         chain.prepare(sampleRate, bs);
         chain.gate.setParameters({ true, -45.0f, 1.0f, 60.0f, 120.0f, -80.0f, NoiseGate::KeyFilterMode::HighPass80Hz });
         chain.nr.setParameters({ true, 50.0f, -30.0f, 10.0f, 200.0f, NoiseReduction::Mode::Standard });
-        chain.eq.setParameters({ true, -2.0f, 1.5f, 3.0f });
+        chain.eq.setParameters(eqP);
         chain.comp.setParameters({ true, -18.0f, 3.0f, 5.0f, 120.0f, 75.0f, 2.0f });
-        chain.deess.setParameters({ true, 4000.0f, -30.0f, 1.0f, 100.0f, 60.0f });
-        chain.reverb.setParameters({ true, 20.0f, 20.0f, 1.8f, 50.0f, Reverb::Type::Hall });
+        chain.deess.setParameters({ true, 6200.0f, -28.0f, 0.8f, 85.0f, 50.0f });
+        chain.reverb.setParameters({ true, 55.0f, 1.8f, 45.0f, 18.0f, 18.0f, Reverb::Type::Hall });
         chain.delay.setParameters({ true, 20.0f, 250.0f, 30.0f, 200.0f, 8000.0f, Delay::Type::PingPong });
         chain.stereo.setParameters({ true, 105.0f, 0.0f, 20.0f });
-        chain.out.setParameters({ true, 0.0f, 0.0f, true, true, -0.5f, -0.1f });
+        chain.out.setParameters({ true, 0.0f, 0.0f, true, true, -0.5f, -0.2f });
 
         AudioBuf buf(2, bs);
         buf.fillSine(sampleRate, 440.0, 0.35f, 0.35f);
@@ -481,7 +517,7 @@ void runCpuBenchmark() {
 int main() {
     testNoiseGateAndKeyFilter();
     testNoiseReductionModes();
-    testEqualizer();
+    testSixBandEqualizer();
     testCompressorKneeAndMakeup();
     testDeEsser();
     testStereoMonoCompatibility();

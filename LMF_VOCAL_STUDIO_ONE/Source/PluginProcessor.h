@@ -31,6 +31,7 @@ struct MeterSnapshot {
     float nrReductionDb = 0.0f;
     float limiterReductionDb = 0.0f;
     bool gateOpen = true;
+    bool inputClipping = false;
     bool outputClipping = false;
     std::array<float, kWaveformBarCount> waveformBars{};
 };
@@ -79,6 +80,9 @@ public:
     lmf::MeterSnapshot getMeterSnapshot() const noexcept;
     void resetClipIndicator() noexcept;
 
+    // Builds an Equalizer::Parameters snapshot from current APVTS values (safe from UI thread)
+    lmf::dsp::Equalizer::Parameters getCurrentEqParameters() const noexcept;
+
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
 private:
@@ -99,7 +103,7 @@ private:
     lmf::dsp::Reverb reverb_;
     lmf::dsp::OutputProcessor outputProcessor_;
 
-    // Cached atomic raw parameter pointers (lock-free read in processBlock)
+    // Cached atomic raw parameter pointers
     std::atomic<float>* pGlobalBypass_ = nullptr;
     std::atomic<float>* pInGain_ = nullptr;
     std::atomic<float>* pAnalogMode_ = nullptr;
@@ -119,10 +123,36 @@ private:
     std::atomic<float>* pNrRelease_ = nullptr;
     std::atomic<float>* pNrMode_ = nullptr;
 
+    // 6-band Equalizer
     std::atomic<float>* pEqActive_ = nullptr;
-    std::atomic<float>* pEqLow_ = nullptr;
-    std::atomic<float>* pEqMid_ = nullptr;
-    std::atomic<float>* pEqHigh_ = nullptr;
+    std::atomic<float>* pEqHpOn_ = nullptr;
+    std::atomic<float>* pEqHpFreq_ = nullptr;
+    std::atomic<float>* pEqHpQ_ = nullptr;
+
+    std::atomic<float>* pEqLsOn_ = nullptr;
+    std::atomic<float>* pEqLsFreq_ = nullptr;
+    std::atomic<float>* pEqLsGain_ = nullptr;
+    std::atomic<float>* pEqLsQ_ = nullptr;
+
+    std::atomic<float>* pEqLmOn_ = nullptr;
+    std::atomic<float>* pEqLmFreq_ = nullptr;
+    std::atomic<float>* pEqLmGain_ = nullptr;
+    std::atomic<float>* pEqLmQ_ = nullptr;
+
+    std::atomic<float>* pEqMidOn_ = nullptr;
+    std::atomic<float>* pEqMidFreq_ = nullptr;
+    std::atomic<float>* pEqMidGain_ = nullptr;
+    std::atomic<float>* pEqMidQ_ = nullptr;
+
+    std::atomic<float>* pEqHmOn_ = nullptr;
+    std::atomic<float>* pEqHmFreq_ = nullptr;
+    std::atomic<float>* pEqHmGain_ = nullptr;
+    std::atomic<float>* pEqHmQ_ = nullptr;
+
+    std::atomic<float>* pEqHsOn_ = nullptr;
+    std::atomic<float>* pEqHsFreq_ = nullptr;
+    std::atomic<float>* pEqHsGain_ = nullptr;
+    std::atomic<float>* pEqHsQ_ = nullptr;
 
     std::atomic<float>* pCompActive_ = nullptr;
     std::atomic<float>* pCompThresh_ = nullptr;
@@ -140,10 +170,11 @@ private:
     std::atomic<float>* pDeEssAmount_ = nullptr;
 
     std::atomic<float>* pReverbActive_ = nullptr;
+    std::atomic<float>* pReverbRoomSize_ = nullptr;
+    std::atomic<float>* pReverbDecay_ = nullptr;
+    std::atomic<float>* pReverbDamping_ = nullptr;
     std::atomic<float>* pReverbMix_ = nullptr;
     std::atomic<float>* pReverbPredelay_ = nullptr;
-    std::atomic<float>* pReverbDecay_ = nullptr;
-    std::atomic<float>* pReverbTone_ = nullptr;
     std::atomic<float>* pReverbType_ = nullptr;
 
     std::atomic<float>* pDelayActive_ = nullptr;
@@ -164,7 +195,6 @@ private:
     std::atomic<float>* pOutLimCeiling_ = nullptr;
     std::atomic<float>* pOutGain_ = nullptr;
 
-    // Lock-free telemetry & waveform ring buffer
     std::atomic<float> inputPeakL_{ 0.0f };
     std::atomic<float> inputPeakR_{ 0.0f };
     std::atomic<float> outputPeakL_{ 0.0f };
@@ -175,6 +205,7 @@ private:
     std::atomic<float> nrReductionDb_{ 0.0f };
     std::atomic<float> limiterReductionDb_{ 0.0f };
     std::atomic<bool> gateOpen_{ true };
+    std::atomic<bool> inputClipping_{ false };
     std::atomic<bool> outputClipping_{ false };
 
     std::array<std::atomic<float>, lmf::kWaveformBarCount> waveformBars_{};

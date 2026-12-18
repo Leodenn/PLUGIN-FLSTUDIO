@@ -59,78 +59,104 @@ juce::AudioProcessorValueTreeState::ParameterLayout LMFVocalStudioOneAudioProces
             juce::ParameterID(id, 1), name, choices, defIndex));
     };
 
-    // Master & Global
+    // Master & Input
     addBool("global_bypass", "Global Bypass", false);
     addFloat("in_gain", "Input Gain", -24.0f, 12.0f, 0.1f, 1.0f, 0.0f, "dB");
-    addBool("analog_mode", "Analog Mode", true);
+    addBool("analog_mode", "Analog Mode", false);
 
-    // A. Noise Gate
+    // Gate
     addBool("gate_active", "Gate Active", true);
-    addFloat("gate_threshold", "Gate Threshold", -90.0f, 0.0f, 0.1f, 1.0f, -45.0f, "dB");
-    addFloat("gate_attack", "Gate Attack", 0.1f, 100.0f, 0.1f, 0.4f, 1.0f, "ms");
-    addFloat("gate_hold", "Gate Hold", 0.0f, 500.0f, 1.0f, 0.55f, 60.0f, "ms");
-    addFloat("gate_release", "Gate Release", 10.0f, 1000.0f, 1.0f, 0.45f, 120.0f, "ms");
-    addFloat("gate_range", "Gate Range", -100.0f, 0.0f, 0.1f, 1.0f, -80.0f, "dB");
-    addChoice("gate_key_filter", "Gate Key Filter", { "Off", "80 Hz HPF", "120 Hz HPF", "Vocal Band" }, 0);
+    addFloat("gate_threshold", "Gate Threshold", -90.0f, 0.0f, 0.1f, 1.0f, -48.0f, "dB");
+    addFloat("gate_attack", "Gate Attack", 0.1f, 100.0f, 0.1f, 0.4f, 1.5f, "ms");
+    addFloat("gate_hold", "Gate Hold", 0.0f, 500.0f, 1.0f, 0.55f, 65.0f, "ms");
+    addFloat("gate_release", "Gate Release", 10.0f, 1000.0f, 1.0f, 0.45f, 130.0f, "ms");
+    addFloat("gate_range", "Gate Range", -100.0f, 0.0f, 0.1f, 1.0f, -70.0f, "dB");
+    addChoice("gate_key_filter", "Gate Key Filter", { "Off", "80 Hz HPF", "120 Hz HPF", "Vocal Band" }, 1);
 
-    // B. Noise Reduction
+    // Noise Reduction
     addBool("nr_active", "NR Active", true);
-    addFloat("nr_amount", "NR Amount", 0.0f, 100.0f, 0.5f, 1.0f, 50.0f, "%");
-    addFloat("nr_threshold", "NR Threshold", -70.0f, 0.0f, 0.1f, 1.0f, -30.0f, "dB");
-    addFloat("nr_attack", "NR Attack", 1.0f, 50.0f, 0.5f, 0.6f, 10.0f, "ms");
-    addFloat("nr_release", "NR Release", 50.0f, 1000.0f, 1.0f, 0.5f, 200.0f, "ms");
+    addFloat("nr_amount", "NR Amount", 0.0f, 100.0f, 0.5f, 1.0f, 35.0f, "%");
+    addFloat("nr_threshold", "NR Threshold", -70.0f, 0.0f, 0.1f, 1.0f, -44.0f, "dB");
+    addFloat("nr_attack", "NR Attack", 1.0f, 50.0f, 0.5f, 0.6f, 8.0f, "ms");
+    addFloat("nr_release", "NR Release", 50.0f, 1000.0f, 1.0f, 0.5f, 180.0f, "ms");
     addChoice("nr_mode", "NR Mode", { "Gentle", "Standard", "Aggressive" }, 1);
 
-    // C. Equalizer
+    // 6-Band Equalizer
     addBool("eq_active", "EQ Active", true);
-    addFloat("eq_low", "EQ Low", -12.0f, 12.0f, 0.1f, 1.0f, -2.0f, "dB");
-    addFloat("eq_mid", "EQ Mid", -12.0f, 12.0f, 0.1f, 1.0f, 0.0f, "dB");
-    addFloat("eq_high", "EQ High", -12.0f, 12.0f, 0.1f, 1.0f, 3.0f, "dB");
+    addBool("eq_hp_on", "EQ HPF On", true);
+    addFloat("eq_hp_freq", "EQ HPF Freq", 20.0f, 300.0f, 1.0f, 0.55f, 80.0f, "Hz");
+    addFloat("eq_hp_q", "EQ HPF Q", 0.5f, 1.5f, 0.01f, 1.0f, 0.71f, "Q");
 
-    // D. Compressor
+    addBool("eq_ls_on", "EQ Low Shelf On", true);
+    addFloat("eq_ls_freq", "EQ Low Shelf Freq", 40.0f, 400.0f, 1.0f, 0.55f, 120.0f, "Hz");
+    addFloat("eq_ls_gain", "EQ Low Shelf Gain", -12.0f, 12.0f, 0.1f, 1.0f, -1.0f, "dB");
+    addFloat("eq_ls_q", "EQ Low Shelf Q", 0.4f, 2.0f, 0.01f, 1.0f, 0.71f, "Q");
+
+    addBool("eq_lm_on", "EQ Low Mid On", true);
+    addFloat("eq_lm_freq", "EQ Low Mid Freq", 120.0f, 1000.0f, 1.0f, 0.55f, 320.0f, "Hz");
+    addFloat("eq_lm_gain", "EQ Low Mid Gain", -12.0f, 12.0f, 0.1f, 1.0f, -1.5f, "dB");
+    addFloat("eq_lm_q", "EQ Low Mid Q", 0.4f, 6.0f, 0.05f, 0.65f, 1.1f, "Q");
+
+    addBool("eq_mid_on", "EQ Mid On", true);
+    addFloat("eq_mid_freq", "EQ Mid Freq", 400.0f, 4000.0f, 1.0f, 0.55f, 1600.0f, "Hz");
+    addFloat("eq_mid_gain", "EQ Mid Gain", -12.0f, 12.0f, 0.1f, 1.0f, 1.0f, "dB");
+    addFloat("eq_mid_q", "EQ Mid Q", 0.4f, 6.0f, 0.05f, 0.65f, 1.0f, "Q");
+
+    addBool("eq_hm_on", "EQ High Mid On", true);
+    addFloat("eq_hm_freq", "EQ High Mid Freq", 1500.0f, 8000.0f, 5.0f, 0.6f, 3800.0f, "Hz");
+    addFloat("eq_hm_gain", "EQ High Mid Gain", -12.0f, 12.0f, 0.1f, 1.0f, 2.0f, "dB");
+    addFloat("eq_hm_q", "EQ High Mid Q", 0.4f, 6.0f, 0.05f, 0.65f, 1.1f, "Q");
+
+    addBool("eq_hs_on", "EQ High Shelf On", true);
+    addFloat("eq_hs_freq", "EQ High Shelf Freq", 4000.0f, 16000.0f, 10.0f, 0.65f, 9500.0f, "Hz");
+    addFloat("eq_hs_gain", "EQ High Shelf Gain", -12.0f, 12.0f, 0.1f, 1.0f, 2.0f, "dB");
+    addFloat("eq_hs_q", "EQ High Shelf Q", 0.4f, 2.0f, 0.01f, 1.0f, 0.71f, "Q");
+
+    // Compressor
     addBool("comp_active", "Compressor Active", true);
     addFloat("comp_threshold", "Comp Threshold", -60.0f, 0.0f, 0.1f, 1.0f, -18.0f, "dB");
-    addFloat("comp_ratio", "Comp Ratio", 1.0f, 20.0f, 0.1f, 0.55f, 3.0f, ":1");
-    addFloat("comp_attack", "Comp Attack", 0.5f, 100.0f, 0.1f, 0.45f, 5.0f, "ms");
+    addFloat("comp_ratio", "Comp Ratio", 1.0f, 20.0f, 0.1f, 0.55f, 3.5f, ":1");
+    addFloat("comp_attack", "Comp Attack", 0.5f, 100.0f, 0.1f, 0.45f, 8.0f, "ms");
     addFloat("comp_release", "Comp Release", 10.0f, 1000.0f, 1.0f, 0.48f, 120.0f, "ms");
-    addFloat("comp_knee", "Comp Knee", 0.0f, 100.0f, 1.0f, 1.0f, 75.0f, "%");
+    addFloat("comp_knee", "Comp Knee", 0.0f, 100.0f, 1.0f, 1.0f, 70.0f, "%");
     addFloat("comp_makeup", "Comp Makeup", -12.0f, 24.0f, 0.1f, 1.0f, 2.0f, "dB");
 
-    // E. De-Esser
+    // De-Esser
     addBool("deess_active", "De-Esser Active", true);
-    addFloat("deess_threshold", "De-Esser Threshold", -60.0f, 0.0f, 0.1f, 1.0f, -30.0f, "dB");
-    addFloat("deess_freq", "De-Esser Freq", 1000.0f, 16000.0f, 10.0f, 0.5f, 4000.0f, "Hz");
-    addFloat("deess_attack", "De-Esser Attack", 0.1f, 100.0f, 0.1f, 0.45f, 1.0f, "ms");
-    addFloat("deess_release", "De-Esser Release", 10.0f, 1000.0f, 1.0f, 0.45f, 100.0f, "ms");
-    addFloat("deess_amount", "De-Esser Amount", 0.0f, 100.0f, 0.5f, 1.0f, 60.0f, "%");
+    addFloat("deess_threshold", "De-Esser Threshold", -60.0f, 0.0f, 0.1f, 1.0f, -28.0f, "dB");
+    addFloat("deess_freq", "De-Esser Freq", 1000.0f, 16000.0f, 10.0f, 0.5f, 6200.0f, "Hz");
+    addFloat("deess_attack", "De-Esser Attack", 0.1f, 100.0f, 0.1f, 0.45f, 0.8f, "ms");
+    addFloat("deess_release", "De-Esser Release", 10.0f, 1000.0f, 1.0f, 0.45f, 85.0f, "ms");
+    addFloat("deess_amount", "De-Esser Amount", 0.0f, 100.0f, 0.5f, 1.0f, 50.0f, "%");
 
-    // F. Reverb
+    // Reverb
     addBool("reverb_active", "Reverb Active", true);
-    addFloat("reverb_mix", "Reverb Mix", 0.0f, 100.0f, 0.5f, 1.0f, 20.0f, "%");
-    addFloat("reverb_predelay", "Reverb Pre-Delay", 0.0f, 200.0f, 1.0f, 0.7f, 20.0f, "ms");
-    addFloat("reverb_decay", "Reverb Decay", 0.1f, 10.0f, 0.1f, 0.5f, 1.8f, "s");
-    addFloat("reverb_tone", "Reverb Tone", 0.0f, 100.0f, 0.5f, 1.0f, 50.0f, "%");
-    addChoice("reverb_type", "Reverb Type", { "Room", "Hall", "Plate" }, 1);
+    addFloat("reverb_room_size", "Reverb Room Size", 0.0f, 100.0f, 0.5f, 1.0f, 52.0f, "%");
+    addFloat("reverb_decay", "Reverb Decay", 0.1f, 10.0f, 0.1f, 0.5f, 1.6f, "s");
+    addFloat("reverb_damping", "Reverb Damping", 0.0f, 100.0f, 0.5f, 1.0f, 45.0f, "%");
+    addFloat("reverb_mix", "Reverb Wet/Dry", 0.0f, 100.0f, 0.5f, 1.0f, 16.0f, "%");
+    addFloat("reverb_predelay", "Reverb Pre-Delay", 0.0f, 200.0f, 1.0f, 0.7f, 18.0f, "ms");
+    addChoice("reverb_type", "Reverb Type", { "Room", "Hall", "Plate" }, 2);
 
-    // G. Delay
-    addBool("delay_active", "Delay Active", true);
-    addFloat("delay_mix", "Delay Mix", 0.0f, 100.0f, 0.5f, 1.0f, 20.0f, "%");
-    addFloat("delay_time", "Delay Time", 10.0f, 1000.0f, 1.0f, 0.5f, 250.0f, "ms");
-    addFloat("delay_feedback", "Delay Feedback", 0.0f, 85.0f, 0.5f, 1.0f, 30.0f, "%");
-    addFloat("delay_lowcut", "Delay Low Cut", 20.0f, 2000.0f, 1.0f, 0.45f, 200.0f, "Hz");
-    addFloat("delay_highcut", "Delay High Cut", 1000.0f, 20000.0f, 10.0f, 0.5f, 8000.0f, "Hz");
-    addChoice("delay_type", "Delay Type", { "Mono", "Stereo", "Ping Pong" }, 2);
+    // Delay
+    addBool("delay_active", "Delay Active", false);
+    addFloat("delay_mix", "Delay Mix", 0.0f, 100.0f, 0.5f, 1.0f, 12.0f, "%");
+    addFloat("delay_time", "Delay Time", 10.0f, 1000.0f, 1.0f, 0.5f, 260.0f, "ms");
+    addFloat("delay_feedback", "Delay Feedback", 0.0f, 85.0f, 0.5f, 1.0f, 22.0f, "%");
+    addFloat("delay_lowcut", "Delay Low Cut", 20.0f, 2000.0f, 1.0f, 0.45f, 220.0f, "Hz");
+    addFloat("delay_highcut", "Delay High Cut", 1000.0f, 20000.0f, 10.0f, 0.5f, 7000.0f, "Hz");
+    addChoice("delay_type", "Delay Type", { "Mono", "Stereo", "Ping Pong" }, 1);
 
-    // H. Stereo
+    // Presence / Stereo
     addBool("stereo_active", "Stereo Active", true);
-    addFloat("stereo_width", "Stereo Width", 0.0f, 200.0f, 0.5f, 1.0f, 100.0f, "%");
+    addFloat("stereo_width", "Stereo Width", 0.0f, 200.0f, 0.5f, 1.0f, 106.0f, "%");
     addFloat("stereo_pan", "Stereo Pan", -100.0f, 100.0f, 0.5f, 1.0f, 0.0f, "%");
-    addFloat("stereo_presence", "Stereo Presence", 0.0f, 100.0f, 0.5f, 1.0f, 18.0f, "%");
+    addFloat("stereo_presence", "Vocal Presence", 0.0f, 100.0f, 0.5f, 1.0f, 22.0f, "%");
 
-    // I. Limiter / Output
-    addBool("out_active", "Limiter Active", true);
+    // Output / Limiter
+    addBool("out_active", "Output Limiter Active", true);
     addFloat("out_lim_thresh", "Limiter Threshold", -12.0f, 0.0f, 0.1f, 1.0f, -0.5f, "dB");
-    addFloat("out_lim_ceiling", "Limiter Ceiling", -6.0f, -0.1f, 0.1f, 1.0f, -0.1f, "dB");
+    addFloat("out_lim_ceiling", "Limiter Ceiling", -6.0f, -0.1f, 0.1f, 1.0f, -0.2f, "dB");
     addFloat("out_gain", "Output Gain", -24.0f, 12.0f, 0.1f, 1.0f, 0.0f, "dB");
 
     return { params.begin(), params.end() };
@@ -157,9 +183,34 @@ void LMFVocalStudioOneAudioProcessor::cacheParameterPointers() {
     pNrMode_ = apvts_.getRawParameterValue("nr_mode");
 
     pEqActive_ = apvts_.getRawParameterValue("eq_active");
-    pEqLow_ = apvts_.getRawParameterValue("eq_low");
-    pEqMid_ = apvts_.getRawParameterValue("eq_mid");
-    pEqHigh_ = apvts_.getRawParameterValue("eq_high");
+    pEqHpOn_ = apvts_.getRawParameterValue("eq_hp_on");
+    pEqHpFreq_ = apvts_.getRawParameterValue("eq_hp_freq");
+    pEqHpQ_ = apvts_.getRawParameterValue("eq_hp_q");
+
+    pEqLsOn_ = apvts_.getRawParameterValue("eq_ls_on");
+    pEqLsFreq_ = apvts_.getRawParameterValue("eq_ls_freq");
+    pEqLsGain_ = apvts_.getRawParameterValue("eq_ls_gain");
+    pEqLsQ_ = apvts_.getRawParameterValue("eq_ls_q");
+
+    pEqLmOn_ = apvts_.getRawParameterValue("eq_lm_on");
+    pEqLmFreq_ = apvts_.getRawParameterValue("eq_lm_freq");
+    pEqLmGain_ = apvts_.getRawParameterValue("eq_lm_gain");
+    pEqLmQ_ = apvts_.getRawParameterValue("eq_lm_q");
+
+    pEqMidOn_ = apvts_.getRawParameterValue("eq_mid_on");
+    pEqMidFreq_ = apvts_.getRawParameterValue("eq_mid_freq");
+    pEqMidGain_ = apvts_.getRawParameterValue("eq_mid_gain");
+    pEqMidQ_ = apvts_.getRawParameterValue("eq_mid_q");
+
+    pEqHmOn_ = apvts_.getRawParameterValue("eq_hm_on");
+    pEqHmFreq_ = apvts_.getRawParameterValue("eq_hm_freq");
+    pEqHmGain_ = apvts_.getRawParameterValue("eq_hm_gain");
+    pEqHmQ_ = apvts_.getRawParameterValue("eq_hm_q");
+
+    pEqHsOn_ = apvts_.getRawParameterValue("eq_hs_on");
+    pEqHsFreq_ = apvts_.getRawParameterValue("eq_hs_freq");
+    pEqHsGain_ = apvts_.getRawParameterValue("eq_hs_gain");
+    pEqHsQ_ = apvts_.getRawParameterValue("eq_hs_q");
 
     pCompActive_ = apvts_.getRawParameterValue("comp_active");
     pCompThresh_ = apvts_.getRawParameterValue("comp_threshold");
@@ -177,10 +228,11 @@ void LMFVocalStudioOneAudioProcessor::cacheParameterPointers() {
     pDeEssAmount_ = apvts_.getRawParameterValue("deess_amount");
 
     pReverbActive_ = apvts_.getRawParameterValue("reverb_active");
+    pReverbRoomSize_ = apvts_.getRawParameterValue("reverb_room_size");
+    pReverbDecay_ = apvts_.getRawParameterValue("reverb_decay");
+    pReverbDamping_ = apvts_.getRawParameterValue("reverb_damping");
     pReverbMix_ = apvts_.getRawParameterValue("reverb_mix");
     pReverbPredelay_ = apvts_.getRawParameterValue("reverb_predelay");
-    pReverbDecay_ = apvts_.getRawParameterValue("reverb_decay");
-    pReverbTone_ = apvts_.getRawParameterValue("reverb_tone");
     pReverbType_ = apvts_.getRawParameterValue("reverb_type");
 
     pDelayActive_ = apvts_.getRawParameterValue("delay_active");
@@ -200,6 +252,18 @@ void LMFVocalStudioOneAudioProcessor::cacheParameterPointers() {
     pOutLimThresh_ = apvts_.getRawParameterValue("out_lim_thresh");
     pOutLimCeiling_ = apvts_.getRawParameterValue("out_lim_ceiling");
     pOutGain_ = apvts_.getRawParameterValue("out_gain");
+}
+
+lmf::dsp::Equalizer::Parameters LMFVocalStudioOneAudioProcessor::getCurrentEqParameters() const noexcept {
+    lmf::dsp::Equalizer::Parameters eqParams;
+    eqParams.active = readBoolParam(pEqActive_, true);
+    eqParams.bands[lmf::dsp::Equalizer::HighPass]  = { readBoolParam(pEqHpOn_, true),  readFloatParam(pEqHpFreq_, 80.0f),    0.0f,                             readFloatParam(pEqHpQ_, 0.71f) };
+    eqParams.bands[lmf::dsp::Equalizer::LowShelf]  = { readBoolParam(pEqLsOn_, true),  readFloatParam(pEqLsFreq_, 120.0f),  readFloatParam(pEqLsGain_, -1.0f), readFloatParam(pEqLsQ_, 0.71f) };
+    eqParams.bands[lmf::dsp::Equalizer::LowMid]    = { readBoolParam(pEqLmOn_, true),  readFloatParam(pEqLmFreq_, 320.0f),  readFloatParam(pEqLmGain_, -1.5f), readFloatParam(pEqLmQ_, 1.1f) };
+    eqParams.bands[lmf::dsp::Equalizer::Mid]       = { readBoolParam(pEqMidOn_, true), readFloatParam(pEqMidFreq_, 1600.0f),readFloatParam(pEqMidGain_, 1.0f), readFloatParam(pEqMidQ_, 1.0f) };
+    eqParams.bands[lmf::dsp::Equalizer::HighMid]   = { readBoolParam(pEqHmOn_, true),  readFloatParam(pEqHmFreq_, 3800.0f), readFloatParam(pEqHmGain_, 2.0f), readFloatParam(pEqHmQ_, 1.1f) };
+    eqParams.bands[lmf::dsp::Equalizer::HighShelf] = { readBoolParam(pEqHsOn_, true),  readFloatParam(pEqHsFreq_, 9500.0f), readFloatParam(pEqHsGain_, 2.0f), readFloatParam(pEqHsQ_, 0.71f) };
+    return eqParams;
 }
 
 void LMFVocalStudioOneAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
@@ -249,73 +313,69 @@ bool LMFVocalStudioOneAudioProcessor::isBusesLayoutSupported(const BusesLayout& 
 void LMFVocalStudioOneAudioProcessor::updateDSPParameters() noexcept {
     noiseGate_.setParameters({
         readBoolParam(pGateActive_, true),
-        readFloatParam(pGateThresh_, -45.0f),
-        readFloatParam(pGateAttack_, 1.0f),
-        readFloatParam(pGateHold_, 60.0f),
-        readFloatParam(pGateRelease_, 120.0f),
-        readFloatParam(pGateRange_, -80.0f),
-        static_cast<lmf::dsp::NoiseGate::KeyFilterMode>(std::clamp(readIntParam(pGateKeyFilter_, 0), 0, 3))
+        readFloatParam(pGateThresh_, -48.0f),
+        readFloatParam(pGateAttack_, 1.5f),
+        readFloatParam(pGateHold_, 65.0f),
+        readFloatParam(pGateRelease_, 130.0f),
+        readFloatParam(pGateRange_, -70.0f),
+        static_cast<lmf::dsp::NoiseGate::KeyFilterMode>(std::clamp(readIntParam(pGateKeyFilter_, 1), 0, 3))
     });
 
     noiseReduction_.setParameters({
         readBoolParam(pNrActive_, true),
-        readFloatParam(pNrAmount_, 50.0f),
-        readFloatParam(pNrThresh_, -30.0f),
-        readFloatParam(pNrAttack_, 10.0f),
-        readFloatParam(pNrRelease_, 200.0f),
+        readFloatParam(pNrAmount_, 35.0f),
+        readFloatParam(pNrThresh_, -44.0f),
+        readFloatParam(pNrAttack_, 8.0f),
+        readFloatParam(pNrRelease_, 180.0f),
         static_cast<lmf::dsp::NoiseReduction::Mode>(std::clamp(readIntParam(pNrMode_, 1), 0, 2))
     });
 
-    equalizer_.setParameters({
-        readBoolParam(pEqActive_, true),
-        readFloatParam(pEqLow_, -2.0f),
-        readFloatParam(pEqMid_, 0.0f),
-        readFloatParam(pEqHigh_, 3.0f)
-    });
+    equalizer_.setParameters(getCurrentEqParameters());
 
     compressor_.setParameters({
         readBoolParam(pCompActive_, true),
         readFloatParam(pCompThresh_, -18.0f),
-        readFloatParam(pCompRatio_, 3.0f),
-        readFloatParam(pCompAttack_, 5.0f),
+        readFloatParam(pCompRatio_, 3.5f),
+        readFloatParam(pCompAttack_, 8.0f),
         readFloatParam(pCompRelease_, 120.0f),
-        readFloatParam(pCompKnee_, 75.0f),
+        readFloatParam(pCompKnee_, 70.0f),
         readFloatParam(pCompMakeup_, 2.0f)
     });
 
     deEsser_.setParameters({
         readBoolParam(pDeEssActive_, true),
-        readFloatParam(pDeEssFreq_, 4000.0f),
-        readFloatParam(pDeEssThresh_, -30.0f),
-        readFloatParam(pDeEssAttack_, 1.0f),
-        readFloatParam(pDeEssRelease_, 100.0f),
-        readFloatParam(pDeEssAmount_, 60.0f)
+        readFloatParam(pDeEssFreq_, 6200.0f),
+        readFloatParam(pDeEssThresh_, -28.0f),
+        readFloatParam(pDeEssAttack_, 0.8f),
+        readFloatParam(pDeEssRelease_, 85.0f),
+        readFloatParam(pDeEssAmount_, 50.0f)
     });
 
     reverb_.setParameters({
         readBoolParam(pReverbActive_, true),
-        readFloatParam(pReverbMix_, 20.0f),
-        readFloatParam(pReverbPredelay_, 20.0f),
-        readFloatParam(pReverbDecay_, 1.8f),
-        readFloatParam(pReverbTone_, 50.0f),
-        static_cast<lmf::dsp::Reverb::Type>(std::clamp(readIntParam(pReverbType_, 1), 0, 2))
+        readFloatParam(pReverbRoomSize_, 52.0f),
+        readFloatParam(pReverbDecay_, 1.6f),
+        readFloatParam(pReverbDamping_, 45.0f),
+        readFloatParam(pReverbMix_, 16.0f),
+        readFloatParam(pReverbPredelay_, 18.0f),
+        static_cast<lmf::dsp::Reverb::Type>(std::clamp(readIntParam(pReverbType_, 2), 0, 2))
     });
 
     delay_.setParameters({
-        readBoolParam(pDelayActive_, true),
-        readFloatParam(pDelayMix_, 20.0f),
-        readFloatParam(pDelayTime_, 250.0f),
-        readFloatParam(pDelayFeedback_, 30.0f),
-        readFloatParam(pDelayLowCut_, 200.0f),
-        readFloatParam(pDelayHighCut_, 8000.0f),
-        static_cast<lmf::dsp::Delay::Type>(std::clamp(readIntParam(pDelayType_, 2), 0, 2))
+        readBoolParam(pDelayActive_, false),
+        readFloatParam(pDelayMix_, 12.0f),
+        readFloatParam(pDelayTime_, 260.0f),
+        readFloatParam(pDelayFeedback_, 22.0f),
+        readFloatParam(pDelayLowCut_, 220.0f),
+        readFloatParam(pDelayHighCut_, 7000.0f),
+        static_cast<lmf::dsp::Delay::Type>(std::clamp(readIntParam(pDelayType_, 1), 0, 2))
     });
 
     stereoProcessor_.setParameters({
         readBoolParam(pStereoActive_, true),
-        readFloatParam(pStereoWidth_, 100.0f),
+        readFloatParam(pStereoWidth_, 106.0f),
         readFloatParam(pStereoPan_, 0.0f),
-        readFloatParam(pStereoPresence_, 18.0f)
+        readFloatParam(pStereoPresence_, 22.0f)
     });
 
     const bool outLimActive = readBoolParam(pOutActive_, true);
@@ -323,10 +383,10 @@ void LMFVocalStudioOneAudioProcessor::updateDSPParameters() noexcept {
         outLimActive,
         readFloatParam(pInGain_, 0.0f),
         readFloatParam(pOutGain_, 0.0f),
-        readBoolParam(pAnalogMode_, true),
+        readBoolParam(pAnalogMode_, false),
         outLimActive,
         readFloatParam(pOutLimThresh_, -0.5f),
-        readFloatParam(pOutLimCeiling_, -0.1f)
+        readFloatParam(pOutLimCeiling_, -0.2f)
     });
 }
 
@@ -365,15 +425,16 @@ void LMFVocalStudioOneAudioProcessor::processBlock(juce::AudioBuffer<float>& buf
         atomicStoreMax(inputPeakR_, inR);
         atomicStoreMax(outputPeakL_, inL);
         atomicStoreMax(outputPeakR_, inR);
+        if (std::max(inL, inR) >= 0.996f) {
+            inputClipping_.store(true, std::memory_order_relaxed);
+            outputClipping_.store(true, std::memory_order_relaxed);
+        }
         compGainReductionDb_.store(0.0f, std::memory_order_relaxed);
         deEssReductionDb_.store(0.0f, std::memory_order_relaxed);
         nrReductionDb_.store(0.0f, std::memory_order_relaxed);
         limiterReductionDb_.store(0.0f, std::memory_order_relaxed);
         gateGainLinear_.store(1.0f, std::memory_order_relaxed);
         gateOpen_.store(true, std::memory_order_relaxed);
-        if (std::max(inL, inR) >= 0.996f) {
-            outputClipping_.store(true, std::memory_order_relaxed);
-        }
         return;
     }
 
@@ -382,7 +443,7 @@ void LMFVocalStudioOneAudioProcessor::processBlock(juce::AudioBuffer<float>& buf
     // Input Trim stage
     outputProcessor_.processInput(channelPtrs, activeChannels, numSamples);
 
-    // Measure post-trim input peaks
+    // Measure post-trim input peaks & input clipping
     float inL = 0.0f;
     float inR = 0.0f;
     for (int i = 0; i < numSamples; ++i) {
@@ -393,6 +454,9 @@ void LMFVocalStudioOneAudioProcessor::processBlock(juce::AudioBuffer<float>& buf
     }
     atomicStoreMax(inputPeakL_, inL);
     atomicStoreMax(inputPeakR_, inR);
+    if (std::max(inL, inR) >= 0.996f) {
+        inputClipping_.store(true, std::memory_order_relaxed);
+    }
 
     // Vocal Studio One DSP Chain (zero latency, zero allocation)
     noiseGate_.process(channelPtrs, activeChannels, numSamples);
@@ -400,12 +464,11 @@ void LMFVocalStudioOneAudioProcessor::processBlock(juce::AudioBuffer<float>& buf
     equalizer_.process(channelPtrs, activeChannels, numSamples);
     compressor_.process(channelPtrs, activeChannels, numSamples);
     deEsser_.process(channelPtrs, activeChannels, numSamples);
-    reverb_.process(channelPtrs, activeChannels, numSamples);
-    delay_.process(channelPtrs, activeChannels, numSamples);
     stereoProcessor_.process(channelPtrs, activeChannels, numSamples);
+    delay_.process(channelPtrs, activeChannels, numSamples);
+    reverb_.process(channelPtrs, activeChannels, numSamples);
     outputProcessor_.process(channelPtrs, activeChannels, numSamples);
 
-    // Output peaks & real-time waveform telemetry
     float outL = 0.0f;
     float outR = 0.0f;
     for (int i = 0; i < numSamples; ++i) {
@@ -446,6 +509,7 @@ lmf::MeterSnapshot LMFVocalStudioOneAudioProcessor::getMeterSnapshot() const noe
     snap.nrReductionDb = nrReductionDb_.load(std::memory_order_relaxed);
     snap.limiterReductionDb = limiterReductionDb_.load(std::memory_order_relaxed);
     snap.gateOpen = gateOpen_.load(std::memory_order_relaxed);
+    snap.inputClipping = inputClipping_.load(std::memory_order_relaxed);
     snap.outputClipping = outputClipping_.load(std::memory_order_relaxed);
 
     const int head = waveformWriteIdx_.load(std::memory_order_relaxed);
@@ -462,6 +526,7 @@ lmf::MeterSnapshot LMFVocalStudioOneAudioProcessor::getMeterSnapshot() const noe
 }
 
 void LMFVocalStudioOneAudioProcessor::resetClipIndicator() noexcept {
+    inputClipping_.store(false, std::memory_order_relaxed);
     outputClipping_.store(false, std::memory_order_relaxed);
 }
 
@@ -548,7 +613,7 @@ void LMFVocalStudioOneAudioProcessor::setStateInformation(const void* data, int 
     if (rootXml->hasTagName("LMFVocalStudioOneWrapper")) {
         activeSlotIsB_ = (rootXml->getStringAttribute("activeSlot", "A") == "B");
         presetManager_.setCurrentPresetName(
-            rootXml->getStringAttribute("presetName", "Vocal Natural"),
+            rootXml->getStringAttribute("presetName", "Clean Vocal"),
             rootXml->getIntAttribute("presetIndex", 0));
 
         if (auto* activeEl = rootXml->getChildByName("ActiveState")) {

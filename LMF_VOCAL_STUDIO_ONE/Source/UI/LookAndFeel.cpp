@@ -5,20 +5,20 @@
 namespace lmf::ui {
 
 StudioLookAndFeel::StudioLookAndFeel() {
-    setColour(juce::ResizableWindow::backgroundColourId, Colors::chassisDark);
+    setColour(juce::ResizableWindow::backgroundColourId, Colors::chassisLight);
     setColour(juce::Label::textColourId, Colors::textPrimary);
-    setColour(juce::TextButton::buttonColourId, juce::Colour(0xFF1D222C));
-    setColour(juce::TextButton::buttonOnColourId, Colors::gold);
+    setColour(juce::TextButton::buttonColourId, juce::Colour(0xFFFFFFFF));
+    setColour(juce::TextButton::buttonOnColourId, Colors::electricBlue);
     setColour(juce::TextButton::textColourOffId, Colors::textPrimary);
-    setColour(juce::TextButton::textColourOnId, juce::Colour(0xFF121419));
-    setColour(juce::ComboBox::backgroundColourId, Colors::recessedBg);
+    setColour(juce::TextButton::textColourOnId, juce::Colours::white);
+    setColour(juce::ComboBox::backgroundColourId, juce::Colours::white);
     setColour(juce::ComboBox::textColourId, Colors::textPrimary);
-    setColour(juce::ComboBox::outlineColourId, Colors::borderMetal);
+    setColour(juce::ComboBox::outlineColourId, Colors::borderLight);
     setColour(juce::ComboBox::arrowColourId, Colors::textSecondary);
-    setColour(juce::PopupMenu::backgroundColourId, juce::Colour(0xFF181C24));
+    setColour(juce::PopupMenu::backgroundColourId, juce::Colours::white);
     setColour(juce::PopupMenu::textColourId, Colors::textPrimary);
-    setColour(juce::PopupMenu::highlightedBackgroundColourId, Colors::gold.withAlpha(0.24f));
-    setColour(juce::PopupMenu::highlightedTextColourId, Colors::goldBright);
+    setColour(juce::PopupMenu::highlightedBackgroundColourId, Colors::electricBlue.withAlpha(0.12f));
+    setColour(juce::PopupMenu::highlightedTextColourId, Colors::electricBlue);
 }
 
 juce::Font StudioLookAndFeel::makeFont(float size, bool bold, bool italic) {
@@ -49,12 +49,12 @@ void StudioLookAndFeel::drawCrownLogo(juce::Graphics& g, juce::Rectangle<float> 
     crown.lineTo(x + w * 0.88f, y + h * 0.78f);
     crown.closeSubPath();
 
-    juce::ColourGradient grad(col.brighter(0.35f), area.getTopLeft(),
-                              col.darker(0.35f), area.getBottomRight(), false);
+    juce::ColourGradient grad(col.brighter(0.25f), area.getTopLeft(),
+                              col.darker(0.15f), area.getBottomRight(), false);
     g.setGradientFill(grad);
     g.fillPath(crown);
 
-    g.setColour(col.darker(0.25f));
+    g.setColour(col.darker(0.18f));
     g.fillRoundedRectangle(x + w * 0.12f, y + h * 0.83f, w * 0.76f, std::max(2.0f, h * 0.10f), 1.0f);
 }
 
@@ -73,10 +73,10 @@ void StudioLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int wi
     const bool enabled = slider.isEnabled();
     const bool hovered = slider.isMouseOverOrDragging();
 
-    const int accentArgb = static_cast<int>(slider.getProperties().getWithDefault("accentColour", static_cast<int>(Colors::gold.getARGB())));
+    const int accentArgb = static_cast<int>(slider.getProperties().getWithDefault("accentColour", static_cast<int>(Colors::electricBlue.getARGB())));
     const auto accent = enabled ? juce::Colour(static_cast<juce::uint32>(accentArgb)) : Colors::textMuted;
 
-    // Subtle tick dots around outer perimeter
+    // Subtle precision tick dots around outer perimeter
     const float tickR = radius - 1.5f;
     constexpr int numTicks = 11;
     for (int i = 0; i < numTicks; ++i) {
@@ -84,60 +84,61 @@ void StudioLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int wi
         const float a = rotaryStartAngle + t * (rotaryEndAngle - rotaryStartAngle);
         const float tx = centre.x + std::sin(a) * tickR;
         const float ty = centre.y - std::cos(a) * tickR;
-        g.setColour((t <= sliderPos + 0.02f && enabled) ? accent.withAlpha(0.7f) : Colors::borderHighlight.withAlpha(0.55f));
+        g.setColour((t <= sliderPos + 0.02f && enabled) ? accent.withAlpha(0.85f) : Colors::borderStrong.withAlpha(0.65f));
         g.fillEllipse(tx - 0.9f, ty - 0.9f, 1.8f, 1.8f);
     }
 
-    // Track arc
+    // Light recessed track arc
     const float arcRadius = radius - 4.5f;
-    const float arcThick = 2.6f;
+    const float arcThick = 3.0f;
 
     juce::Path trackArc;
     trackArc.addCentredArc(centre.x, centre.y, arcRadius, arcRadius, 0.0f, rotaryStartAngle, rotaryEndAngle, true);
-    g.setColour(juce::Colour(0xFF212632));
+    g.setColour(juce::Colour(0xFFE1E7F0));
     g.strokePath(trackArc, juce::PathStrokeType(arcThick, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
-    // Active colored glow arc
+    // Active colored arc
     if (sliderPos > 0.002f && enabled) {
         juce::Path glowArc;
         glowArc.addCentredArc(centre.x, centre.y, arcRadius, arcRadius, 0.0f, rotaryStartAngle, angle, true);
-        g.setColour(accent.withAlpha(hovered ? 0.35f : 0.20f));
-        g.strokePath(glowArc, juce::PathStrokeType(arcThick + 3.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-
+        if (hovered) {
+            g.setColour(accent.withAlpha(0.22f));
+            g.strokePath(glowArc, juce::PathStrokeType(arcThick + 3.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        }
         g.setColour(accent);
         g.strokePath(glowArc, juce::PathStrokeType(arcThick, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     }
 
-    // Metallic dark hardware dial cap
-    const float knobRadius = std::max(5.0f, radius - 8.5f);
+    // Clean light brushed pearl/anodized aluminum dial cap
+    const float knobRadius = std::max(5.0f, radius - 9.0f);
     const juce::Rectangle<float> knobBounds(centre.x - knobRadius, centre.y - knobRadius,
                                             knobRadius * 2.0f, knobRadius * 2.0f);
 
-    // Outer recessed bezel shadow
-    g.setColour(juce::Colours::black.withAlpha(0.65f));
-    g.fillEllipse(knobBounds.expanded(1.5f));
+    // Subtle soft drop shadow for depth
+    g.setColour(juce::Colour(0xFF9AA5B8).withAlpha(0.32f));
+    g.fillEllipse(knobBounds.translated(0.0f, 1.4f).expanded(0.8f));
 
-    // Brushed metallic dial face
-    juce::ColourGradient capGrad(juce::Colour(0xFF2D333F), knobBounds.getTopLeft(),
-                                 juce::Colour(0xFF101319), knobBounds.getBottomRight(), false);
+    // Satin light metallic dial face
+    juce::ColourGradient capGrad(juce::Colour(0xFFFFFFFF), knobBounds.getTopLeft(),
+                                 juce::Colour(0xFFE2E8F0), knobBounds.getBottomRight(), false);
     g.setGradientFill(capGrad);
     g.fillEllipse(knobBounds);
 
-    // Inner specular bevel ring
-    g.setColour(hovered && enabled ? accent.withAlpha(0.75f) : Colors::borderHighlight.withAlpha(0.65f));
-    g.drawEllipse(knobBounds, 1.1f);
+    // Outer precision ring
+    g.setColour(hovered && enabled ? accent : Colors::borderStrong);
+    g.drawEllipse(knobBounds, hovered && enabled ? 1.4f : 1.0f);
 
     const auto innerRing = knobBounds.reduced(2.5f);
-    g.setColour(juce::Colours::black.withAlpha(0.55f));
+    g.setColour(juce::Colours::white.withAlpha(0.85f));
     g.drawEllipse(innerRing, 0.9f);
 
     // Pointer indicator notch
     juce::Path pointer;
-    const float ptrLen = knobRadius * 0.58f;
-    const float ptrThick = 2.0f;
+    const float ptrLen = knobRadius * 0.56f;
+    const float ptrThick = 2.2f;
     pointer.addRoundedRectangle(-ptrThick * 0.5f, -knobRadius + 2.5f, ptrThick, ptrLen, 1.0f);
     pointer.applyTransform(juce::AffineTransform::rotation(angle).translated(centre.x, centre.y));
-    g.setColour(enabled ? accent.interpolatedWith(juce::Colours::white, 0.45f) : Colors::textMuted);
+    g.setColour(enabled ? accent : Colors::textMuted);
     g.fillPath(pointer);
 }
 
@@ -153,24 +154,23 @@ void StudioLookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& bu
     }
 
     if (shouldDrawButtonAsDown) {
-        baseCol = baseCol.darker(0.18f);
+        baseCol = baseCol.darker(0.10f);
     } else if (shouldDrawButtonAsHighlighted) {
-        baseCol = baseCol.brighter(0.12f);
+        baseCol = button.getToggleState() ? baseCol.brighter(0.08f) : baseCol.darker(0.04f);
     }
 
-    juce::ColourGradient grad(baseCol.brighter(0.08f), bounds.getTopLeft(),
-                              baseCol.darker(0.14f), bounds.getBottomLeft(), false);
-    g.setGradientFill(grad);
-    g.fillRoundedRectangle(bounds, 4.5f);
+    g.setColour(baseCol);
+    g.fillRoundedRectangle(bounds, 5.0f);
 
-    g.setColour(button.getToggleState() ? baseCol.brighter(0.25f) : Colors::borderHighlight);
-    g.drawRoundedRectangle(bounds, 4.5f, 1.0f);
+    g.setColour(button.getToggleState() ? baseCol.darker(0.12f)
+                                        : (shouldDrawButtonAsHighlighted ? Colors::electricBlue.withAlpha(0.6f) : Colors::borderStrong));
+    g.drawRoundedRectangle(bounds, 5.0f, 1.0f);
 }
 
 void StudioLookAndFeel::drawButtonText(juce::Graphics& g, juce::TextButton& button,
                                        bool /*shouldDrawButtonAsHighlighted*/,
                                        bool /*shouldDrawButtonAsDown*/) {
-    g.setFont(makeFont(11.0f, true));
+    g.setFont(makeFont(10.5f, true));
     g.setColour(button.findColour(button.getToggleState()
                                       ? juce::TextButton::textColourOnId
                                       : juce::TextButton::textColourOffId)
@@ -183,12 +183,12 @@ void StudioLookAndFeel::drawComboBox(juce::Graphics& g, int width, int height, b
                                      int /*buttonX*/, int /*buttonY*/, int /*buttonW*/, int /*buttonH*/,
                                      juce::ComboBox& box) {
     const auto bounds = juce::Rectangle<float>(0.0f, 0.0f, static_cast<float>(width), static_cast<float>(height)).reduced(0.5f);
-    g.setColour(isButtonDown ? juce::Colour(0xFF1A1E28) : Colors::recessedBg);
-    g.fillRoundedRectangle(bounds, 4.0f);
-    g.setColour(box.hasKeyboardFocus(false) ? Colors::gold : Colors::borderMetal);
-    g.drawRoundedRectangle(bounds, 4.0f, 1.0f);
+    g.setColour(isButtonDown ? Colors::pillBg : juce::Colours::white);
+    g.fillRoundedRectangle(bounds, 4.5f);
+    g.setColour(box.hasKeyboardFocus(false) ? Colors::electricBlue : Colors::borderStrong);
+    g.drawRoundedRectangle(bounds, 4.5f, 1.0f);
 
-    const float arrowX = static_cast<float>(width) - 14.0f;
+    const float arrowX = static_cast<float>(width) - 13.0f;
     const float arrowY = static_cast<float>(height) * 0.5f - 2.0f;
     juce::Path arrow;
     arrow.addTriangle(arrowX, arrowY, arrowX + 7.0f, arrowY, arrowX + 3.5f, arrowY + 4.5f);
@@ -201,11 +201,11 @@ juce::Font StudioLookAndFeel::getComboBoxFont(juce::ComboBox& /*box*/) {
 }
 
 juce::Font StudioLookAndFeel::getLabelFont(juce::Label& /*label*/) {
-    return makeFont(10.5f, false);
+    return makeFont(10.0f, false);
 }
 
 juce::Font StudioLookAndFeel::getTextButtonFont(juce::TextButton&, int /*buttonHeight*/) {
-    return makeFont(11.0f, true);
+    return makeFont(10.5f, true);
 }
 
 } // namespace lmf::ui

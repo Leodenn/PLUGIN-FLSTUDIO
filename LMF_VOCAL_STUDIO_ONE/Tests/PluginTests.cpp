@@ -44,10 +44,10 @@ void fillSineBuffer(juce::AudioBuffer<float>& buf, double sr, double freqHz, flo
 void testProcessorLifecycleAndLayouts() {
     LMFVocalStudioOneAudioProcessor proc;
     assert(proc.getLatencySamples() == 0);
+    assert(proc.getNumPrograms() == 8);
 
     for (double sr : { 44100.0, 48000.0, 96000.0 }) {
         for (int bs : { 32, 128, 512 }) {
-            // Stereo layout
             proc.setPlayConfigDetails(2, 2, sr, bs);
             proc.prepareToPlay(sr, bs);
 
@@ -57,7 +57,6 @@ void testProcessorLifecycleAndLayouts() {
             proc.processBlock(buf, midi);
             assert(bufferAllFinite(buf));
 
-            // Mono layout
             proc.setPlayConfigDetails(1, 1, sr, bs);
             proc.prepareToPlay(sr, bs);
             juce::AudioBuffer<float> monoBuf(1, bs);
@@ -70,15 +69,24 @@ void testProcessorLifecycleAndLayouts() {
     }
 }
 
-void testGlobalBypassAndStatePersistence() {
+void testGlobalBypassPresetsClipAndState() {
     LMFVocalStudioOneAudioProcessor proc;
     proc.setPlayConfigDetails(2, 2, 48000.0, 512);
     proc.prepareToPlay(48000.0, 512);
 
-    // Apply Vocal Presence preset
-    proc.getPresetManager().applyFactoryPresetByName("Vocal Presence");
-    const float expectedMid = proc.getAPVTS().getRawParameterValue("eq_mid")->load();
-    assert(std::abs(expectedMid - 3.5f) < 0.05f);
+    // Verify all 8 required presets can be applied by exact name
+    const char* requiredPresets[] = {
+        "Clean Vocal", "Warm Vocal", "Deep Voice", "Bright Vocal",
+        "Podcast", "Rap Vocal", "Pop Vocal", "Studio Recording"
+    };
+    for (const char* name : requiredPresets) {
+        assert(proc.getPresetManager().applyFactoryPresetByName(name));
+    }
+
+    // Apply Pop Vocal preset and inspect 6-band EQ param
+    assert(proc.getPresetManager().applyFactoryPresetByName("Pop Vocal"));
+    const float expectedMid = proc.getAPVTS().getRawParameterValue("eq_mid_gain")->load();
+    assert(std::abs(expectedMid - 2.0f) < 0.05f);
 
     // Verify Global Bypass leaves input untouched
     auto* bypassParam = proc.getAPVTS().getParameter("global_bypass");
@@ -100,10 +108,19 @@ void testGlobalBypassAndStatePersistence() {
     assert(bufferAllFinite(wet));
     assert(std::abs(bufferRms(dry) - bufferRms(wet)) > 0.005f);
 
+    // Verify Input Clipping telemetry triggers on > 0 dBFS input and resets cleanly
+    juce::AudioBuffer<float> hotIn(2, 256);
+    fillSineBuffer(hotIn, 48000.0, 440.0, 1.2f);
+    proc.processBlock(hotIn, midi);
+    assert(proc.getMeterSnapshot().inputClipping);
+    proc.resetClipIndicator();
+    assert(!proc.getMeterSnapshot().inputClipping);
+    assert(!proc.getMeterSnapshot().outputClipping);
+
     // Test A/B comparison and state serialization round-trip
     proc.toggleAB();
     assert(proc.isSlotBActive());
-    proc.getPresetManager().applyFactoryPresetByName("Podcast");
+    assert(proc.getPresetManager().applyFactoryPresetByName("Podcast"));
     assert(std::abs(proc.getAPVTS().getRawParameterValue("comp_ratio")->load() - 5.2f) < 0.1f);
 
     juce::MemoryBlock stateData;
@@ -120,10 +137,10 @@ void testGlobalBypassAndStatePersistence() {
 
     restored.toggleAB();
     assert(!restored.isSlotBActive());
-    assert(std::abs(restored.getAPVTS().getRawParameterValue("eq_mid")->load() - 3.5f) < 0.05f);
+    assert(std::abs(restored.getAPVTS().getRawParameterValue("eq_mid_gain")->load() - 2.0f) < 0.05f);
 }
 
-void testAllFactoryPresetsFinite() {
+void testAllFactoryPresetsFiniteAndEditorSafe() {
     LMFVocalStudioOneAudioProcessor proc;
     proc.setPlayConfigDetails(2, 2, 48000.0, 256);
     proc.prepareToPlay(48000.0, 256);
@@ -136,6 +153,11 @@ void testAllFactoryPresetsFinite() {
         proc.processBlock(buf, midi);
         assert(bufferAllFinite(buf));
     }
+
+    // Instantiate and resize PluginEditor to verify all APVTS attachments match valid parameter IDs
+    std::unique_ptr<juce::AudioProcessorEditor> editor(proc.createEditor());
+    assert(editor != nullptr);
+    editor->setSize(1280, 780);
 }
 
 } // namespace
@@ -143,8 +165,8 @@ void testAllFactoryPresetsFinite() {
 int main() {
     juce::ScopedJuceInitialiser_GUI juceInit;
     testProcessorLifecycleAndLayouts();
-    testGlobalBypassAndStatePersistence();
-    testAllFactoryPresetsFinite();
+    testGlobalBypassPresetsClipAndState();
+    testAllFactoryPresetsFiniteAndEditorSafe();
     std::cout << "ALL JUCE PLUGIN INTEGRATION TESTS PASSED!\n";
     return 0;
 }

@@ -7,21 +7,21 @@ namespace lmf::ui {
 void ModulePanel::PowerLedButton::paintButton(juce::Graphics& g, bool shouldDrawButtonAsHighlighted, bool /*isDown*/) {
     const auto b = getLocalBounds().toFloat();
     const auto c = b.getCentre();
-    const float r = 4.0f;
+    const float r = 4.5f;
     const bool on = getToggleState();
 
     if (on) {
-        g.setColour(accent_.withAlpha(shouldDrawButtonAsHighlighted ? 0.45f : 0.28f));
+        g.setColour(accent_.withAlpha(shouldDrawButtonAsHighlighted ? 0.35f : 0.20f));
         g.fillEllipse(c.x - r - 2.5f, c.y - r - 2.5f, (r + 2.5f) * 2.0f, (r + 2.5f) * 2.0f);
-        g.setColour(accent_.brighter(0.25f));
+        g.setColour(accent_);
         g.fillEllipse(c.x - r, c.y - r, r * 2.0f, r * 2.0f);
-        g.setColour(juce::Colours::white.withAlpha(0.7f));
+        g.setColour(juce::Colours::white.withAlpha(0.75f));
         g.fillEllipse(c.x - 1.5f, c.y - 2.0f, 2.5f, 2.0f);
     } else {
         g.setColour(Colors::recessedBg);
         g.fillEllipse(c.x - r, c.y - r, r * 2.0f, r * 2.0f);
-        g.setColour(shouldDrawButtonAsHighlighted ? Colors::textSecondary : Colors::borderHighlight);
-        g.drawEllipse(c.x - r, c.y - r, r * 2.0f, r * 2.0f, 1.0f);
+        g.setColour(shouldDrawButtonAsHighlighted ? Colors::electricBlue : Colors::borderStrong);
+        g.drawEllipse(c.x - r, c.y - r, r * 2.0f, r * 2.0f, 1.1f);
     }
 }
 
@@ -75,9 +75,9 @@ juce::Rectangle<int> ModulePanel::getContentArea() const {
 }
 
 void ModulePanel::drawModuleIcon(juce::Graphics& g, juce::Rectangle<float> box, juce::Colour col) const {
-    g.setColour(col.withAlpha(0.14f));
+    g.setColour(col.withAlpha(0.11f));
     g.fillRoundedRectangle(box, 5.0f);
-    g.setColour(col.withAlpha(0.65f));
+    g.setColour(col.withAlpha(0.45f));
     g.drawRoundedRectangle(box, 5.0f, 1.0f);
 
     const float x = box.getX();
@@ -172,52 +172,56 @@ void ModulePanel::drawModuleIcon(juce::Graphics& g, juce::Rectangle<float> box, 
 void ModulePanel::paint(juce::Graphics& g) {
     const auto bounds = getLocalBounds().toFloat().reduced(0.5f);
 
-    // Metallic brushed dark panel fill
+    // Subtle elevation shadow
+    g.setColour(juce::Colour(0xFF94A3B8).withAlpha(0.14f));
+    g.fillRoundedRectangle(bounds.translated(0.0f, 1.5f), 8.0f);
+
+    // Clean light white/pearl card surface
     juce::ColourGradient bgGrad(Colors::panelBgTop, bounds.getTopLeft(),
                                 Colors::panelBg, bounds.getBottomLeft(), false);
     g.setGradientFill(bgGrad);
-    g.fillRoundedRectangle(bounds, 7.0f);
+    g.fillRoundedRectangle(bounds, 8.0f);
 
-    // Subtle colored hardware border glow when active
-    const auto borderCol = Colors::borderMetal.interpolatedWith(accentColour_, 0.35f * activeAnim_);
+    // Crisp hairline border tinted by active state
+    const auto borderCol = Colors::borderLight.interpolatedWith(accentColour_, 0.35f * activeAnim_);
     g.setColour(borderCol);
-    g.drawRoundedRectangle(bounds, 7.0f, 1.1f);
+    g.drawRoundedRectangle(bounds, 8.0f, 1.1f);
 
-    // Top inner highlight
-    g.setColour(accentColour_.withAlpha(0.32f * activeAnim_));
-    g.fillRoundedRectangle(bounds.getX() + 8.0f, bounds.getY() + 1.0f,
-                           bounds.getWidth() - 16.0f, 1.8f, 1.0f);
+    // Top crisp accent strip when active
+    g.setColour(accentColour_.withAlpha(0.85f * activeAnim_ + 0.15f));
+    g.fillRoundedRectangle(bounds.getX() + 10.0f, bounds.getY() + 1.0f,
+                           bounds.getWidth() - 20.0f, 2.5f, 1.2f);
 
     // Header Icon + Title + Subtitle
     const auto activeCol = Colors::textMuted.interpolatedWith(accentColour_, activeAnim_);
-    const bool compact = (getWidth() < 115);
+    const bool compact = (getWidth() < 112);
 
     if (!compact) {
-        drawModuleIcon(g, juce::Rectangle<float>(8.0f, 9.0f, 22.0f, 22.0f), activeCol);
-        g.setFont(StudioLookAndFeel::makeFont(11.0f, true));
-        g.setColour(Colors::textPrimary.withMultipliedAlpha(0.45f + 0.55f * activeAnim_));
-        g.drawText(title_, 34, 7, getWidth() - 52, 14, juce::Justification::centredLeft, true);
-
-        g.setFont(StudioLookAndFeel::makeFont(8.5f, true));
-        g.setColour(activeCol);
-        g.drawText(subtitle_, 34, 21, getWidth() - 52, 11, juce::Justification::centredLeft, true);
-    } else {
+        drawModuleIcon(g, juce::Rectangle<float>(8.0f, 10.0f, 22.0f, 22.0f), activeCol);
         g.setFont(StudioLookAndFeel::makeFont(10.5f, true));
-        g.setColour(activeCol);
-        g.drawText(title_, 6, 8, getWidth() - 22, 14, juce::Justification::centred, true);
+        g.setColour(Colors::textPrimary.withMultipliedAlpha(0.50f + 0.50f * activeAnim_));
+        g.drawText(title_, 34, 8, getWidth() - 52, 14, juce::Justification::centredLeft, true);
 
-        g.setFont(StudioLookAndFeel::makeFont(8.0f, true));
+        g.setFont(StudioLookAndFeel::makeFont(8.2f, true));
+        g.setColour(activeCol);
+        g.drawText(subtitle_, 34, 22, getWidth() - 52, 11, juce::Justification::centredLeft, true);
+    } else {
+        g.setFont(StudioLookAndFeel::makeFont(10.0f, true));
+        g.setColour(activeCol);
+        g.drawText(title_, 6, 9, getWidth() - 22, 14, juce::Justification::centred, true);
+
+        g.setFont(StudioLookAndFeel::makeFont(7.8f, true));
         g.setColour(Colors::textSecondary);
-        g.drawText(subtitle_, 6, 22, getWidth() - 12, 11, juce::Justification::centred, true);
+        g.drawText(subtitle_, 6, 23, getWidth() - 12, 11, juce::Justification::centred, true);
     }
 
     // Subtle header divider
-    g.setColour(Colors::borderMetal.withAlpha(0.75f));
-    g.drawHorizontalLine(39, 8.0f, static_cast<float>(getWidth()) - 8.0f);
+    g.setColour(Colors::borderLight);
+    g.drawHorizontalLine(40, 8.0f, static_cast<float>(getWidth()) - 8.0f);
 }
 
 void ModulePanel::resized() {
-    powerLedButton_.setBounds(getWidth() - 18, 6, 14, 14);
+    powerLedButton_.setBounds(getWidth() - 19, 7, 14, 14);
 }
 
 } // namespace lmf::ui

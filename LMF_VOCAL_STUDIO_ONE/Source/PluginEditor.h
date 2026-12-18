@@ -2,6 +2,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
+#include <array>
 #include <memory>
 
 #include "PluginProcessor.h"
@@ -22,8 +23,17 @@ public:
     void resized() override;
 
 private:
+    struct EqBandControlSet {
+        juce::TextButton onBtn { "ON" };
+        std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> onAtt;
+        std::unique_ptr<lmf::ui::KnobComponent> freqKnob;
+        std::unique_ptr<lmf::ui::KnobComponent> gainKnob;
+        std::unique_ptr<lmf::ui::KnobComponent> qKnob;
+    };
+
     void timerCallback() override;
     void syncModuleEnableStates();
+    void selectEqBand(int bandIdx);
     void updateBypassAppearance();
     void updateAnalogAppearance();
     void updateABButtonLabel();
@@ -36,9 +46,10 @@ private:
     juce::TextButton nextPresetBtn_ { ">" };
     juce::ComboBox presetBox_;
     juce::TextButton abButton_ { "A / B" };
+    juce::TextButton copyAbButton_ { "Copy" };
     juce::TextButton savePresetBtn_ { "Save" };
     juce::TextButton loadPresetBtn_ { "Load" };
-    juce::TextButton settingsDefaultBtn_ { "Def" };
+    juce::TextButton settingsDefaultBtn_ { "Default" };
     std::unique_ptr<juce::FileChooser> fileChooser_;
 
     // 9 Vertical Channel Strip Module Panels
@@ -55,6 +66,7 @@ private:
     // A. Gate
     lmf::ui::KnobComponent gateThreshKnob_;
     lmf::ui::KnobComponent gateAttackKnob_;
+    lmf::ui::KnobComponent gateHoldKnob_;
     lmf::ui::KnobComponent gateReleaseKnob_;
     lmf::ui::KnobComponent gateRangeKnob_;
     lmf::ui::MeterComponent gateMeter_ { "", lmf::ui::MeterComponent::Mode::GateActivity };
@@ -71,11 +83,11 @@ private:
     juce::ComboBox nrModeBox_;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> nrModeAtt_;
 
-    // C. Equalizer
+    // C. 6-Band Equalizer
     lmf::ui::EqCurveComponent eqCurve_;
-    lmf::ui::KnobComponent eqLowKnob_;
-    lmf::ui::KnobComponent eqMidKnob_;
-    lmf::ui::KnobComponent eqHighKnob_;
+    std::array<juce::TextButton, lmf::dsp::Equalizer::kNumBands> eqBandTabBtns_;
+    std::array<EqBandControlSet, lmf::dsp::Equalizer::kNumBands> eqBandSets_;
+    int selectedEqBand_ = 3; // Mid selected by default
 
     // D. Compressor
     lmf::ui::KnobComponent compThreshKnob_;
@@ -94,10 +106,11 @@ private:
     lmf::ui::KnobComponent deessAmountKnob_;
 
     // F. Reverb
+    lmf::ui::KnobComponent reverbRoomSizeKnob_;
+    lmf::ui::KnobComponent reverbDecayKnob_;
+    lmf::ui::KnobComponent reverbDampingKnob_;
     lmf::ui::KnobComponent reverbMixKnob_;
     lmf::ui::KnobComponent reverbPredelayKnob_;
-    lmf::ui::KnobComponent reverbDecayKnob_;
-    lmf::ui::KnobComponent reverbToneKnob_;
     juce::Label reverbTypeLabel_;
     juce::ComboBox reverbTypeBox_;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> reverbTypeAtt_;
@@ -112,25 +125,25 @@ private:
     juce::ComboBox delayTypeBox_;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> delayTypeAtt_;
 
-    // H. Stereo
+    // H. Presence / Stereo
+    lmf::ui::KnobComponent stereoPresenceKnob_;
     lmf::ui::KnobComponent stereoWidthKnob_;
     lmf::ui::KnobComponent stereoPanKnob_;
-    lmf::ui::KnobComponent stereoPresenceKnob_;
-    lmf::ui::MeterComponent stereoMeter_ { "dB", lmf::ui::MeterComponent::Mode::StereoLevel, -36.0f };
+    lmf::ui::MeterComponent stereoMeter_ { "L/R", lmf::ui::MeterComponent::Mode::StereoLevel, -36.0f };
 
-    // I. Limiter
+    // I. Output / Protection Limiter
     lmf::ui::KnobComponent limThreshKnob_;
     lmf::ui::KnobComponent limCeilingKnob_;
-    lmf::ui::MeterComponent limOutputMeter_ { "OUTPUT", lmf::ui::MeterComponent::Mode::StereoLevel, -36.0f };
+    lmf::ui::MeterComponent limOutputMeter_ { "OUT", lmf::ui::MeterComponent::Mode::StereoLevel, -36.0f };
 
     // Bottom Master Console
-    lmf::ui::MeterComponent masterInputMeter_  { "", lmf::ui::MeterComponent::Mode::StereoLevel, -48.0f };
+    lmf::ui::MeterComponent masterInputMeter_  { "IN", lmf::ui::MeterComponent::Mode::StereoLevel, -48.0f };
     lmf::ui::KnobComponent inGainKnob_;
     lmf::ui::WaveformComponent waveform_;
     lmf::ui::KnobComponent outGainKnob_;
-    lmf::ui::MeterComponent masterOutputMeter_ { "", lmf::ui::MeterComponent::Mode::StereoLevel, -48.0f };
+    lmf::ui::MeterComponent masterOutputMeter_ { "OUT", lmf::ui::MeterComponent::Mode::StereoLevel, -48.0f };
 
-    juce::TextButton analogModeBtn_ { "ON" };
+    juce::TextButton analogModeBtn_ { "OFF" };
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> analogModeAtt_;
     juce::TextButton globalBypassBtn_ { "BYPASS" };
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> globalBypassAtt_;

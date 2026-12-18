@@ -1,0 +1,97 @@
+name: Build Windows x64 VST3 & Standalone
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows-x64:
+    name: Build Release x64 (VST3 + Standalone + Tests)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Cache JUCE 9.0.7
+        id: cache-juce
+        uses: actions/cache@v4
+        with:
+          path: LMF_VOCAL_STUDIO_ONE/JUCE
+          key: juce-9.0.7-win64-v1
+
+      - name: Download JUCE 9.0.7 (Pinned Tag)
+        if: steps.cache-juce.outputs.cache-hit != 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: juce-framework/JUCE
+          ref: 9.0.7
+          path: LMF_VOCAL_STUDIO_ONE/JUCE
+          fetch-depth: 1
+
+      - name: Configure CMake (Visual Studio 2022 x64)
+        run: >
+          cmake -S LMF_VOCAL_STUDIO_ONE -B LMF_VOCAL_STUDIO_ONE/build
+          -G "Visual Studio 17 2022"
+          -A x64
+          -DJUCE_PATH="${{ github.workspace }}/LMF_VOCAL_STUDIO_ONE/JUCE"
+          -DLMF_BUILD_TESTS=ON
+
+      - name: Build Release x64
+        run: cmake --build LMF_VOCAL_STUDIO_ONE/build --config Release --parallel 2
+
+      - name: Run Automated CTest Suite
+        run: ctest --test-dir LMF_VOCAL_STUDIO_ONE/build -C Release --output-on-failure
+
+      - name: Run DSP Benchmark Report
+        run: .\LMF_VOCAL_STUDIO_ONE\build\Release\LMFDSPTests.exe
+
+      - name: Verify & Package VST3 and Standalone Installer Folder
+        shell: pwsh
+        run: |
+          $artDir = "LMF_VOCAL_STUDIO_ONE/build/LMFVocalStudioOne_artefacts/Release"
+          $vst3Path = "$artDir/VST3/LMF RECORD'S - Vocal Studio One.vst3"
+          $exePath  = "$artDir/Standalone/LMF RECORD'S - Vocal Studio One.exe"
+
+          if (-not (Test-Path $vst3Path)) {
+            throw "ERROR: No se encontro el plugin VST3 en $vst3Path"
+          }
+          if (-not (Test-Path $exePath)) {
+            throw "ERROR: No se encontro la aplicacion Standalone en $exePath"
+          }
+
+          $pkgRoot = "dist/LMF_VOCAL_STUDIO_ONE_Win64"
+          New-Item -ItemType Directory -Force -Path "$pkgRoot/VST3" | Out-Null
+          New-Item -ItemType Directory -Force -Path "$pkgRoot/Standalone" | Out-Null
+
+          Copy-Item -Recurse -Force $vst3Path "$pkgRoot/VST3/"
+          Copy-Item -Force $exePath "$pkgRoot/Standalone/"
+          Copy-Item -Force "LMF_VOCAL_STUDIO_ONE/LICENSE" "$pkgRoot/"
+          Copy-Item -Force "LMF_VOCAL_STUDIO_ONE/README.md" "$pkgRoot/"
+
+          @"
+          LMF RECORD'S - VOCAL STUDIO ONE (Windows x64)
+          Instalacion rapida en FL Studio:
+
+          1. Copia la carpeta completa:
+             VST3\LMF RECORD'S - Vocal Studio One.vst3
+             dentro de:
+             C:\Program Files\Common Files\VST3\
+
+          2. Abre FL Studio -> Options -> Manage plugins -> Find installed plugins.
+          3. Busca "LMF RECORD'S - Vocal Studio One" (tipo Effect / VST3) y marcalo como favorito.
+          4. Cargalo en cualquier canal del Mixer donde grabes o mezcles voces.
+          5. Para pruebas rapidas sin DAW, ejecuta Standalone\LMF RECORD'S - Vocal Studio One.exe.
+          "@ | Set-Content -Encoding UTF8 "$pkgRoot/INSTALACION_FL_STUDIO.txt"
+
+          Compress-Archive -Path "$pkgRoot/*" -DestinationPath "dist/LMF_RECORDS_Vocal_Studio_One_Win64.zip" -Force
+
+      - name: Upload Downloadable Release Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LMF_RECORDS_Vocal_Studio_One_Win64
+          path: dist/LMF_RECORDS_Vocal_Studio_One_Win64.zip
+          if-no-files-found: error

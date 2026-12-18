@@ -50,6 +50,8 @@ void KnobComponent::updateValueText() {
             txt = juce::String(val, 1) + ":1";
         } else if (unitSuffix_ == "%") {
             txt = juce::String(static_cast<int>(std::round(val))) + "%";
+        } else if (unitSuffix_ == "Q") {
+            txt = juce::String(val, 2);
         } else {
             if (std::abs(val) >= 100.0) {
                 txt = juce::String(static_cast<int>(std::round(val)));
@@ -78,55 +80,52 @@ void KnobComponent::paint(juce::Graphics& g) {
     if (layout_ == Layout::Vertical) {
         const auto slBounds = slider_.getBounds().toFloat();
 
-        // Min/Max legends flanking bottom of dial
         if (minLabel_.isNotEmpty() || maxLabel_.isNotEmpty()) {
-            g.setFont(StudioLookAndFeel::makeFont(8.5f, false));
+            g.setFont(StudioLookAndFeel::makeFont(8.0f, false));
             g.setColour(Colors::textMuted);
             g.drawText(minLabel_, static_cast<int>(bounds.getX()), static_cast<int>(slBounds.getBottom()) - 10,
-                       26, 10, juce::Justification::left, false);
-            g.drawText(maxLabel_, static_cast<int>(bounds.getRight()) - 28, static_cast<int>(slBounds.getBottom()) - 10,
-                       28, 10, juce::Justification::right, false);
+                       24, 10, juce::Justification::left, false);
+            g.drawText(maxLabel_, static_cast<int>(bounds.getRight()) - 26, static_cast<int>(slBounds.getBottom()) - 10,
+                       26, 10, juce::Justification::right, false);
         }
 
-        // Title label
         if (title_.isNotEmpty()) {
-            g.setFont(StudioLookAndFeel::makeFont(9.5f, false));
+            g.setFont(StudioLookAndFeel::makeFont(9.5f, true));
             g.setColour(moduleEnabled_ ? Colors::textSecondary : Colors::textMuted);
             g.drawText(title_, 0, static_cast<int>(bounds.getHeight()) - 29, getWidth(), 13,
                        juce::Justification::centred, false);
         }
 
-        // Dark recessed pill readout at bottom
-        const juce::Rectangle<float> pill((bounds.getWidth() - std::min(bounds.getWidth() - 4.0f, 58.0f)) * 0.5f,
+        const float pillW = std::min(bounds.getWidth() - 4.0f, 60.0f);
+        const juce::Rectangle<float> pill((bounds.getWidth() - pillW) * 0.5f,
                                           bounds.getBottom() - 15.0f,
-                                          std::min(bounds.getWidth() - 4.0f, 58.0f),
+                                          pillW,
                                           14.0f);
-        g.setColour(Colors::recessedBg);
-        g.fillRoundedRectangle(pill, 3.0f);
-        g.setColour(Colors::borderMetal);
-        g.drawRoundedRectangle(pill, 3.0f, 0.8f);
+        g.setColour(Colors::pillBg);
+        g.fillRoundedRectangle(pill, 3.5f);
+        g.setColour(Colors::borderLight);
+        g.drawRoundedRectangle(pill, 3.5f, 0.9f);
 
-        g.setFont(StudioLookAndFeel::makeFont(9.5f, true));
+        g.setFont(StudioLookAndFeel::makeFont(9.2f, true));
         g.setColour(moduleEnabled_ ? Colors::textPrimary : Colors::textMuted);
         g.drawText(valueText_, pill, juce::Justification::centred, false);
     } else {
-        // HorizontalRight layout (EQ Low / Mid / High)
         const auto slBounds = slider_.getBounds().toFloat();
         const float textX = slBounds.getRight() + 6.0f;
         const float textW = std::max(10.0f, bounds.getRight() - textX);
 
-        g.setFont(StudioLookAndFeel::makeFont(11.0f, true));
-        g.setColour(moduleEnabled_ ? accentColour_ : Colors::textMuted);
+        g.setFont(StudioLookAndFeel::makeFont(10.5f, true));
+        g.setColour(moduleEnabled_ ? Colors::textPrimary : Colors::textMuted);
         g.drawText(title_, static_cast<int>(textX), static_cast<int>(bounds.getCentreY()) - 15,
                    static_cast<int>(textW), 14, juce::Justification::centredLeft, false);
 
-        const juce::Rectangle<float> pill(textX, bounds.getCentreY() + 1.0f, std::min(textW, 54.0f), 15.0f);
-        g.setColour(Colors::recessedBg);
-        g.fillRoundedRectangle(pill, 3.0f);
-        g.setColour(Colors::borderMetal);
-        g.drawRoundedRectangle(pill, 3.0f, 0.8f);
+        const juce::Rectangle<float> pill(textX, bounds.getCentreY() + 1.0f, std::min(textW, 56.0f), 15.0f);
+        g.setColour(Colors::pillBg);
+        g.fillRoundedRectangle(pill, 3.5f);
+        g.setColour(Colors::borderLight);
+        g.drawRoundedRectangle(pill, 3.5f, 0.9f);
 
-        g.setFont(StudioLookAndFeel::makeFont(9.5f, true));
+        g.setFont(StudioLookAndFeel::makeFont(9.2f, true));
         g.setColour(moduleEnabled_ ? Colors::textPrimary : Colors::textMuted);
         g.drawText(valueText_, pill, juce::Justification::centred, false);
     }

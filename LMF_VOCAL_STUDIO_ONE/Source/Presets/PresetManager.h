@@ -38,7 +38,7 @@ public:
 private:
     juce::AudioProcessorValueTreeState& apvts_;
     std::vector<FactoryPreset> factoryPresets_;
-    juce::String currentPresetName_ { "Vocal Natural" };
+    juce::String currentPresetName_ { "Clean Vocal" };
     int currentPresetIndex_ = 0;
 
     void buildFactoryPresets();
