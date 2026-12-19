@@ -1,6 +1,8 @@
 #pragma once
 
 #include "DSPUtils.h"
+#include <array>
+#include <vector>
 
 namespace lmf::dsp {
 
@@ -14,6 +16,7 @@ public:
         float releaseMs = 120.0f;    // 10..1000 ms
         float kneePct = 70.0f;       // 0% (Hard) .. 100% (Soft 10 dB knee)
         float makeupGainDb = 2.0f;   // -12..+24 dB
+        float lookaheadMs = 5.0f;    // 0..20 ms
     };
 
     void prepare(double sampleRate, int maxBlockSize) noexcept;
@@ -22,6 +25,7 @@ public:
     void process(float* const* channels, int numChannels, int numSamples) noexcept;
 
     float getGainReductionDb() const noexcept { return currentGrDb_; }
+    int getLatencySamples() const noexcept { return lookaheadSamples_; }
 
 private:
     double sampleRate_ = 44100.0;
@@ -33,6 +37,9 @@ private:
     float currentGrDb_ = 0.0f;
 
     SmoothedParam makeupSmooth_;
+    std::array<std::vector<float>, 2> lookaheadBuffers_;
+    std::array<int, 2> lookaheadWriteIndices_{};
+    int lookaheadSamples_ = 0;
 
     float computeGainReductionDb(float inputDb) const noexcept;
 };

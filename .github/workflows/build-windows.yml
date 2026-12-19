@@ -74,15 +74,25 @@ jobs:
         shell: pwsh
         run: |
           $artDir = "LMF_VOCAL_STUDIO_ONE/build/LMFVocalStudioOne_artefacts/Release"
-          $vst3Path = "$artDir/VST3/LMF RECORD'S - Vocal Studio One.vst3"
-          $exePath  = "$artDir/Standalone/LMF RECORD'S - Vocal Studio One.exe"
+          $vst3Candidates = @(Get-ChildItem -Path "$artDir/VST3" -Directory -Filter "*.vst3" -ErrorAction SilentlyContinue)
+          $exeCandidates = @(Get-ChildItem -Path "$artDir/Standalone" -File -Filter "*.exe" -ErrorAction SilentlyContinue)
 
-          if (-not (Test-Path $vst3Path)) {
-            throw "ERROR: No se encontro el plugin VST3 en $vst3Path"
+          Write-Host "Detected VST3 artifacts:"
+          $vst3Candidates | ForEach-Object { Write-Host "  $($_.FullName)" }
+          Write-Host "Detected Standalone artifacts:"
+          $exeCandidates | ForEach-Object { Write-Host "  $($_.FullName)" }
+
+          if ($vst3Candidates.Count -ne 1) {
+            throw "ERROR: Expected exactly one VST3 artifact under $artDir/VST3, found $($vst3Candidates.Count)"
           }
-          if (-not (Test-Path $exePath)) {
-            throw "ERROR: No se encontro la aplicacion Standalone en $exePath"
+          if ($exeCandidates.Count -ne 1) {
+            throw "ERROR: Expected exactly one Standalone executable under $artDir/Standalone, found $($exeCandidates.Count)"
           }
+
+          $vst3Path = $vst3Candidates[0].FullName
+          $exePath = $exeCandidates[0].FullName
+          Write-Host "Packaging VST3: $vst3Path"
+          Write-Host "Packaging Standalone: $exePath"
 
           $pkgRoot = "dist/LMF_VOCAL_STUDIO_ONE_Win64"
           New-Item -ItemType Directory -Force -Path "$pkgRoot/VST3" | Out-Null

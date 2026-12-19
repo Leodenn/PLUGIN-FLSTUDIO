@@ -120,6 +120,33 @@ juce::AudioProcessorValueTreeState::ParameterLayout LMFVocalStudioOneAudioProces
     addFloat("comp_release", "Comp Release", 10.0f, 1000.0f, 1.0f, 0.48f, 120.0f, "ms");
     addFloat("comp_knee", "Comp Knee", 0.0f, 100.0f, 1.0f, 1.0f, 70.0f, "%");
     addFloat("comp_makeup", "Comp Makeup", -12.0f, 24.0f, 0.1f, 1.0f, 2.0f, "dB");
+    addFloat("comp_lookahead", "Comp Lookahead", 0.0f, 20.0f, 0.1f, 0.5f, 5.0f, "ms");
+
+    // Dynamic EQ
+    addBool("dyn_eq_active", "Dynamic EQ Active", false);
+    addFloat("dyn_eq_freq", "Dynamic EQ Frequency", 40.0f, 18000.0f, 10.0f, 0.5f, 2500.0f, "Hz");
+    addFloat("dyn_eq_threshold", "Dynamic EQ Threshold", -60.0f, 0.0f, 0.1f, 1.0f, -32.0f, "dB");
+    addFloat("dyn_eq_ratio", "Dynamic EQ Ratio", 1.0f, 20.0f, 0.1f, 0.55f, 2.0f, ":1");
+    addFloat("dyn_eq_attack", "Dynamic EQ Attack", 0.1f, 200.0f, 0.1f, 0.45f, 8.0f, "ms");
+    addFloat("dyn_eq_release", "Dynamic EQ Release", 10.0f, 2000.0f, 1.0f, 0.45f, 120.0f, "ms");
+    addFloat("dyn_eq_cut", "Dynamic EQ Max Cut", 0.0f, 18.0f, 0.1f, 1.0f, 6.0f, "dB");
+    addFloat("dyn_eq_q", "Dynamic EQ Q", 0.4f, 8.0f, 0.05f, 0.65f, 1.2f, "Q");
+
+    // Professional FX
+    addBool("sat_active", "Saturation Active", false);
+    addFloat("sat_drive", "Saturation Drive", 0.0f, 24.0f, 0.1f, 0.6f, 3.0f, "dB");
+    addFloat("sat_mix", "Saturation Mix", 0.0f, 100.0f, 0.5f, 1.0f, 100.0f, "%");
+    addBool("exciter_active", "Exciter Active", false);
+    addFloat("exciter_amount", "Exciter Amount", 0.0f, 100.0f, 0.5f, 1.0f, 20.0f, "%");
+    addFloat("exciter_freq", "Exciter Frequency", 1000.0f, 16000.0f, 10.0f, 0.5f, 3000.0f, "Hz");
+    addBool("doubler_active", "Doubler Active", false);
+    addFloat("doubler_amount", "Doubler Amount", 0.0f, 100.0f, 0.5f, 1.0f, 25.0f, "%");
+    addFloat("doubler_delay", "Doubler Delay", 5.0f, 40.0f, 0.1f, 0.5f, 18.0f, "ms");
+    addFloat("doubler_mod", "Doubler Modulation", 0.05f, 3.0f, 0.01f, 0.6f, 0.35f, "Hz");
+    addFloat("doubler_width", "Doubler Width", 0.0f, 200.0f, 0.5f, 1.0f, 100.0f, "%");
+    addBool("mic_active", "Microphone Model Active", false);
+    addChoice("mic_profile", "Microphone Profile", { "Neutral", "Large Diaphragm", "Broadcast", "Ribbon", "Dynamic" }, 0);
+    addFloat("mic_amount", "Microphone Model Amount", 0.0f, 100.0f, 0.5f, 1.0f, 50.0f, "%");
 
     // De-Esser
     addBool("deess_active", "De-Esser Active", true);
@@ -219,6 +246,31 @@ void LMFVocalStudioOneAudioProcessor::cacheParameterPointers() {
     pCompRelease_ = apvts_.getRawParameterValue("comp_release");
     pCompKnee_ = apvts_.getRawParameterValue("comp_knee");
     pCompMakeup_ = apvts_.getRawParameterValue("comp_makeup");
+    pCompLookahead_ = apvts_.getRawParameterValue("comp_lookahead");
+
+    pDynEqActive_ = apvts_.getRawParameterValue("dyn_eq_active");
+    pDynEqFreq_ = apvts_.getRawParameterValue("dyn_eq_freq");
+    pDynEqThresh_ = apvts_.getRawParameterValue("dyn_eq_threshold");
+    pDynEqRatio_ = apvts_.getRawParameterValue("dyn_eq_ratio");
+    pDynEqAttack_ = apvts_.getRawParameterValue("dyn_eq_attack");
+    pDynEqRelease_ = apvts_.getRawParameterValue("dyn_eq_release");
+    pDynEqCut_ = apvts_.getRawParameterValue("dyn_eq_cut");
+    pDynEqQ_ = apvts_.getRawParameterValue("dyn_eq_q");
+
+    pSatActive_ = apvts_.getRawParameterValue("sat_active");
+    pSatDrive_ = apvts_.getRawParameterValue("sat_drive");
+    pSatMix_ = apvts_.getRawParameterValue("sat_mix");
+    pExciterActive_ = apvts_.getRawParameterValue("exciter_active");
+    pExciterAmount_ = apvts_.getRawParameterValue("exciter_amount");
+    pExciterFreq_ = apvts_.getRawParameterValue("exciter_freq");
+    pDoublerActive_ = apvts_.getRawParameterValue("doubler_active");
+    pDoublerAmount_ = apvts_.getRawParameterValue("doubler_amount");
+    pDoublerDelay_ = apvts_.getRawParameterValue("doubler_delay");
+    pDoublerMod_ = apvts_.getRawParameterValue("doubler_mod");
+    pDoublerWidth_ = apvts_.getRawParameterValue("doubler_width");
+    pMicActive_ = apvts_.getRawParameterValue("mic_active");
+    pMicProfile_ = apvts_.getRawParameterValue("mic_profile");
+    pMicAmount_ = apvts_.getRawParameterValue("mic_amount");
 
     pDeEssActive_ = apvts_.getRawParameterValue("deess_active");
     pDeEssThresh_ = apvts_.getRawParameterValue("deess_threshold");
@@ -270,28 +322,42 @@ void LMFVocalStudioOneAudioProcessor::prepareToPlay(double sampleRate, int sampl
     const int safeBlockSize = std::max(16, samplesPerBlock);
     noiseGate_.prepare(sampleRate, safeBlockSize);
     noiseReduction_.prepare(sampleRate, safeBlockSize);
+    rnnoise_.prepare(sampleRate, safeBlockSize);
     equalizer_.prepare(sampleRate, safeBlockSize);
+    dynamicEqualizer_.prepare(sampleRate, safeBlockSize);
     compressor_.prepare(sampleRate, safeBlockSize);
     deEsser_.prepare(sampleRate, safeBlockSize);
     stereoProcessor_.prepare(sampleRate, safeBlockSize);
     delay_.prepare(sampleRate, safeBlockSize);
     reverb_.prepare(sampleRate, safeBlockSize);
     outputProcessor_.prepare(sampleRate, safeBlockSize);
+    saturation_.prepare(sampleRate, safeBlockSize);
+    exciter_.prepare(sampleRate, safeBlockSize);
+    doubler_.prepare(sampleRate, safeBlockSize);
+    microphoneModel_.prepare(sampleRate, safeBlockSize);
+    truePeakLimiter_.prepare(sampleRate, safeBlockSize);
 
     updateDSPParameters();
-    setLatencySamples(0);
+    setLatencySamples(compressor_.getLatencySamples() + truePeakLimiter_.getLatencySamples());
 }
 
 void LMFVocalStudioOneAudioProcessor::releaseResources() {
     noiseGate_.reset();
     noiseReduction_.reset();
+    rnnoise_.reset();
     equalizer_.reset();
+    dynamicEqualizer_.reset();
     compressor_.reset();
     deEsser_.reset();
     stereoProcessor_.reset();
     delay_.reset();
     reverb_.reset();
     outputProcessor_.reset();
+    saturation_.reset();
+    exciter_.reset();
+    doubler_.reset();
+    microphoneModel_.reset();
+    truePeakLimiter_.reset();
 }
 
 bool LMFVocalStudioOneAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const {
@@ -329,8 +395,23 @@ void LMFVocalStudioOneAudioProcessor::updateDSPParameters() noexcept {
         readFloatParam(pNrRelease_, 180.0f),
         static_cast<lmf::dsp::NoiseReduction::Mode>(std::clamp(readIntParam(pNrMode_, 1), 0, 2))
     });
+    rnnoise_.setParameters({
+        readBoolParam(pNrActive_, true),
+        readFloatParam(pNrAmount_, 35.0f)
+    });
 
     equalizer_.setParameters(getCurrentEqParameters());
+
+    dynamicEqualizer_.setParameters({
+        readBoolParam(pDynEqActive_, false),
+        readFloatParam(pDynEqFreq_, 2500.0f),
+        readFloatParam(pDynEqThresh_, -32.0f),
+        readFloatParam(pDynEqRatio_, 2.0f),
+        readFloatParam(pDynEqAttack_, 8.0f),
+        readFloatParam(pDynEqRelease_, 120.0f),
+        readFloatParam(pDynEqCut_, 6.0f),
+        readFloatParam(pDynEqQ_, 1.2f)
+    });
 
     compressor_.setParameters({
         readBoolParam(pCompActive_, true),
@@ -339,8 +420,10 @@ void LMFVocalStudioOneAudioProcessor::updateDSPParameters() noexcept {
         readFloatParam(pCompAttack_, 8.0f),
         readFloatParam(pCompRelease_, 120.0f),
         readFloatParam(pCompKnee_, 70.0f),
-        readFloatParam(pCompMakeup_, 2.0f)
+        readFloatParam(pCompMakeup_, 2.0f),
+        readFloatParam(pCompLookahead_, 5.0f)
     });
+    setLatencySamples(compressor_.getLatencySamples() + truePeakLimiter_.getLatencySamples());
 
     deEsser_.setParameters({
         readBoolParam(pDeEssActive_, true),
@@ -378,13 +461,43 @@ void LMFVocalStudioOneAudioProcessor::updateDSPParameters() noexcept {
         readFloatParam(pStereoPresence_, 22.0f)
     });
 
+    saturation_.setParameters({
+        readBoolParam(pSatActive_, false),
+        readFloatParam(pSatDrive_, 3.0f),
+        readFloatParam(pSatMix_, 100.0f),
+        4
+    });
+    exciter_.setParameters({
+        readBoolParam(pExciterActive_, false),
+        readFloatParam(pExciterAmount_, 20.0f),
+        readFloatParam(pExciterFreq_, 3000.0f)
+    });
+    doubler_.setParameters({
+        readBoolParam(pDoublerActive_, false),
+        readFloatParam(pDoublerAmount_, 25.0f),
+        readFloatParam(pDoublerDelay_, 18.0f),
+        readFloatParam(pDoublerMod_, 0.35f),
+        readFloatParam(pDoublerWidth_, 100.0f)
+    });
+    microphoneModel_.setParameters({
+        readBoolParam(pMicActive_, false),
+        static_cast<lmf::dsp::MicrophoneModel::Profile>(std::clamp(readIntParam(pMicProfile_, 0), 0, 4)),
+        readFloatParam(pMicAmount_, 50.0f)
+    });
+
     const bool outLimActive = readBoolParam(pOutActive_, true);
+    truePeakLimiter_.setParameters({
+        outLimActive,
+        readFloatParam(pOutLimCeiling_, -0.2f),
+        80.0f
+    });
+
     outputProcessor_.setParameters({
         outLimActive,
         readFloatParam(pInGain_, 0.0f),
         readFloatParam(pOutGain_, 0.0f),
         readBoolParam(pAnalogMode_, false),
-        outLimActive,
+        false,
         readFloatParam(pOutLimThresh_, -0.5f),
         readFloatParam(pOutLimCeiling_, -0.2f)
     });
@@ -443,6 +556,8 @@ void LMFVocalStudioOneAudioProcessor::processBlock(juce::AudioBuffer<float>& buf
     // Input Trim stage
     outputProcessor_.processInput(channelPtrs, activeChannels, numSamples);
 
+    vocalCalibration_.analyze(channelPtrs, activeChannels, numSamples, getSampleRate());
+
     // Measure post-trim input peaks & input clipping
     float inL = 0.0f;
     float inR = 0.0f;
@@ -459,15 +574,21 @@ void LMFVocalStudioOneAudioProcessor::processBlock(juce::AudioBuffer<float>& buf
     }
 
     // Vocal Studio One DSP Chain (zero latency, zero allocation)
+    microphoneModel_.process(channelPtrs, activeChannels, numSamples);
     noiseGate_.process(channelPtrs, activeChannels, numSamples);
-    noiseReduction_.process(channelPtrs, activeChannels, numSamples);
+    rnnoise_.process(channelPtrs, activeChannels, numSamples);
     equalizer_.process(channelPtrs, activeChannels, numSamples);
+    dynamicEqualizer_.process(channelPtrs, activeChannels, numSamples);
     compressor_.process(channelPtrs, activeChannels, numSamples);
     deEsser_.process(channelPtrs, activeChannels, numSamples);
+    saturation_.process(channelPtrs, activeChannels, numSamples);
+    exciter_.process(channelPtrs, activeChannels, numSamples);
     stereoProcessor_.process(channelPtrs, activeChannels, numSamples);
     delay_.process(channelPtrs, activeChannels, numSamples);
     reverb_.process(channelPtrs, activeChannels, numSamples);
+    doubler_.process(channelPtrs, activeChannels, numSamples);
     outputProcessor_.process(channelPtrs, activeChannels, numSamples);
+    truePeakLimiter_.process(channelPtrs, activeChannels, numSamples);
 
     float outL = 0.0f;
     float outR = 0.0f;

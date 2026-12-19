@@ -2,9 +2,9 @@ name: Build Windows x64 VST3
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, feature/lmf-professional-completion ]
   pull_request:
-    branches: [ main, master ]
+    branches: [ main, master, feature/lmf-professional-completion ]
   workflow_dispatch:
 
 jobs:
@@ -53,13 +53,21 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist/package | Out-Null
-          $vst3Path = "build/LMFVocalStudioOne_artefacts/Release/VST3/LMF RECORD'S - Vocal Studio One.vst3"
+          $vst3Path = "build/LMFVocalStudioOne_artefacts/Release/VST3/LMF Vocal Studio One.vst3"
           if (-not (Test-Path $vst3Path)) {
             throw "VST3 bundle not found at $vst3Path"
           }
           Copy-Item -Recurse -Force $vst3Path "dist/package/"
+          $standalonePath = "build/LMFVocalStudioOne_artefacts/Release/Standalone/LMF Vocal Studio One.exe"
+          if (-not (Test-Path $standalonePath)) {
+            throw "Standalone executable not found at $standalonePath"
+          }
+          New-Item -ItemType Directory -Force -Path "dist/package/Standalone" | Out-Null
+          Copy-Item -Force $standalonePath "dist/package/Standalone/"
           Copy-Item -Force "LICENSE" "dist/package/"
           Copy-Item -Force "README.md" "dist/package/"
+          Copy-Item -Force "MODULE_STATUS.md" "dist/package/"
+          Copy-Item -Force "THIRD_PARTY_LICENSES.md" "dist/package/"
           Compress-Archive -Path "dist/package/*" -DestinationPath "dist/LMF_RECORDS_Vocal_Studio_One_Win64_VST3.zip" -Force
 
       - name: Upload VST3 Package Artifact

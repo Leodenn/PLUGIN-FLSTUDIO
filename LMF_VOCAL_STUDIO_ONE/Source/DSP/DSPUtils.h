@@ -33,6 +33,10 @@ inline float sanitizeAudio(float x) noexcept {
     return std::isfinite(x) ? x : 0.0f;
 }
 
+inline double sanitizeDouble(double x) noexcept {
+    return std::isfinite(x) ? x : 0.0;
+}
+
 inline float dbToLinear(float db) noexcept {
     if (db <= kMinDb) {
         return 0.0f;

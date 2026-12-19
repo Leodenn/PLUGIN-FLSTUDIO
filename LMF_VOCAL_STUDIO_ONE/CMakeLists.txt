@@ -31,6 +31,57 @@ else()
 endif()
 
 # ------------------------------------------------------------------------------
+# RNNoise v0.2 - BSD-3-Clause neural noise suppression
+# ------------------------------------------------------------------------------
+option(LMF_ENABLE_RNNOISE "Enable RNNoise neural noise suppression" ON)
+if(LMF_ENABLE_RNNOISE)
+    include(FetchContent)
+    FetchContent_Declare(
+        RNNOISE
+        GIT_REPOSITORY https://github.com/xiph/rnnoise.git
+        GIT_TAG v0.1.1
+        GIT_SHALLOW TRUE
+    )
+    FetchContent_MakeAvailable(RNNOISE)
+
+    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/rnnoise-config")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/rnnoise-config/config.h"
+"#define HAVE_STDINT_H 1\n")
+    if(MSVC)
+        file(READ "${rnnoise_SOURCE_DIR}/src/celt_lpc.c" RNNOISE_CELT_LPC)
+        string(REPLACE "opus_val16 xx[n];" "opus_val16 xx[512];" RNNOISE_CELT_LPC "${RNNOISE_CELT_LPC}")
+        file(WRITE "${rnnoise_SOURCE_DIR}/src/celt_lpc.c" "${RNNOISE_CELT_LPC}")
+
+        file(READ "${rnnoise_SOURCE_DIR}/src/pitch.c" RNNOISE_PITCH)
+        string(REPLACE "opus_val16 x_lp4[len>>2];" "opus_val16 x_lp4[512];" RNNOISE_PITCH "${RNNOISE_PITCH}")
+        string(REPLACE "opus_val16 y_lp4[lag>>2];" "opus_val16 y_lp4[512];" RNNOISE_PITCH "${RNNOISE_PITCH}")
+        string(REPLACE "opus_val32 xcorr[max_pitch>>1];" "opus_val32 xcorr[512];" RNNOISE_PITCH "${RNNOISE_PITCH}")
+        string(REPLACE "opus_val32 yy_lookup[maxperiod+1];" "opus_val32 yy_lookup[1025];" RNNOISE_PITCH "${RNNOISE_PITCH}")
+        file(WRITE "${rnnoise_SOURCE_DIR}/src/pitch.c" "${RNNOISE_PITCH}")
+    endif()
+
+    add_library(lmfrnnoise STATIC
+        "${rnnoise_SOURCE_DIR}/src/denoise.c"
+        "${rnnoise_SOURCE_DIR}/src/kiss_fft.c"
+        "${rnnoise_SOURCE_DIR}/src/celt_lpc.c"
+        "${rnnoise_SOURCE_DIR}/src/rnn.c"
+        "${rnnoise_SOURCE_DIR}/src/rnn_data.c"
+        "${rnnoise_SOURCE_DIR}/src/rnn_reader.c"
+        "${rnnoise_SOURCE_DIR}/src/pitch.c"
+    )
+    target_include_directories(lmfrnnoise PUBLIC
+        "${rnnoise_SOURCE_DIR}/include"
+        "${rnnoise_SOURCE_DIR}/src"
+        "${CMAKE_CURRENT_BINARY_DIR}/rnnoise-config"
+    )
+    target_compile_definitions(lmfrnnoise PRIVATE HAVE_CONFIG_H=1)
+    if(MSVC)
+        target_compile_definitions(lmfrnnoise PRIVATE _USE_MATH_DEFINES)
+    endif()
+    set_target_properties(lmfrnnoise PROPERTIES POSITION_INDEPENDENT_CODE ON)
+endif()
+
+# ------------------------------------------------------------------------------
 # Pure C++17 Real-Time DSP Core Library (no JUCE dependency for fast testing)
 # ------------------------------------------------------------------------------
 set(DSP_SOURCES
@@ -43,6 +94,11 @@ set(DSP_SOURCES
     Source/DSP/Delay.cpp
     Source/DSP/StereoProcessor.cpp
     Source/DSP/OutputProcessor.cpp
+    Source/DSP/DynamicEqualizer.cpp
+    Source/DSP/ProEffects.cpp
+    Source/DSP/TruePeakLimiter.cpp
+    Source/DSP/VocalCalibration.cpp
+    Source/DSP/RNNoiseProcessor.cpp
 )
 
 set(DSP_HEADERS
@@ -56,11 +112,19 @@ set(DSP_HEADERS
     Source/DSP/Delay.h
     Source/DSP/StereoProcessor.h
     Source/DSP/OutputProcessor.h
+    Source/DSP/DynamicEqualizer.h
+    Source/DSP/ProEffects.h
+    Source/DSP/TruePeakLimiter.h
+    Source/DSP/VocalCalibration.h
+    Source/DSP/RNNoiseProcessor.h
 )
 
 add_library(LMFDspCore STATIC ${DSP_SOURCES} ${DSP_HEADERS})
 target_include_directories(LMFDspCore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/Source")
 target_compile_features(LMFDspCore PUBLIC cxx_std_17)
+if(LMF_ENABLE_RNNOISE)
+    target_link_libraries(LMFDspCore PUBLIC lmfrnnoise)
+endif()
 
 if(MSVC)
     target_compile_options(LMFDspCore PRIVATE /W4 /WX- /fp:precise)
@@ -72,9 +136,9 @@ endif()
 # LMF RECORD'S - VOCAL STUDIO ONE (VST3 + Standalone Plugin)
 # ------------------------------------------------------------------------------
 juce_add_plugin(LMFVocalStudioOne
-    COMPANY_NAME "LMF RECORD'S"
-    COMPANY_COPYRIGHT "Copyright (C) 2026 LMF RECORD'S (AGPL-3.0)"
-    PRODUCT_NAME "LMF RECORD'S - Vocal Studio One"
+    COMPANY_NAME "LMF RECORDS"
+    COMPANY_COPYRIGHT "Copyright (C) 2026 LMF RECORDS (AGPL-3.0)"
+    PRODUCT_NAME "LMF Vocal Studio One"
     PLUGIN_MANUFACTURER_CODE Lmfr
     PLUGIN_CODE Vso1
     FORMATS VST3 Standalone
@@ -181,8 +245,8 @@ if(LMF_BUILD_TESTS)
             JUCE_VST3_CAN_REPLACE_VST2=0
             JUCE_DISPLAY_SPLASH_SCREEN=0
             JUCE_STANDALONE_APPLICATION=0
-            JucePlugin_Name="LMF RECORD'S - Vocal Studio One"
-            JucePlugin_Manufacturer="LMF RECORD'S"
+            JucePlugin_Name="LMF Vocal Studio One"
+            JucePlugin_Manufacturer="LMF RECORDS"
             JucePlugin_ManufacturerCode=0x4c6d6672
             JucePlugin_PluginCode=0x56736f31
             JucePlugin_IsSynth=0
