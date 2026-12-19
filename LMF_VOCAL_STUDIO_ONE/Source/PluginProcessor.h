@@ -14,6 +14,11 @@
 #include "DSP/Delay.h"
 #include "DSP/Reverb.h"
 #include "DSP/OutputProcessor.h"
+#include "DSP/DynamicEqualizer.h"
+#include "DSP/ProEffects.h"
+#include "DSP/TruePeakLimiter.h"
+#include "DSP/VocalCalibration.h"
+#include "DSP/RNNoiseProcessor.h"
 #include "Presets/PresetManager.h"
 
 namespace lmf {
@@ -95,13 +100,21 @@ private:
 
     lmf::dsp::NoiseGate noiseGate_;
     lmf::dsp::NoiseReduction noiseReduction_;
+    lmf::dsp::RNNoiseProcessor rnnoise_;
     lmf::dsp::Equalizer equalizer_;
+    lmf::dsp::DynamicEqualizer dynamicEqualizer_;
     lmf::dsp::Compressor compressor_;
     lmf::dsp::DeEsser deEsser_;
     lmf::dsp::StereoProcessor stereoProcessor_;
     lmf::dsp::Delay delay_;
     lmf::dsp::Reverb reverb_;
     lmf::dsp::OutputProcessor outputProcessor_;
+    lmf::dsp::Saturation saturation_;
+    lmf::dsp::Exciter exciter_;
+    lmf::dsp::Doubler doubler_;
+    lmf::dsp::MicrophoneModel microphoneModel_;
+    lmf::dsp::TruePeakLimiter truePeakLimiter_;
+    lmf::dsp::VocalCalibration vocalCalibration_;
 
     // Cached atomic raw parameter pointers
     std::atomic<float>* pGlobalBypass_ = nullptr;
@@ -161,6 +174,31 @@ private:
     std::atomic<float>* pCompRelease_ = nullptr;
     std::atomic<float>* pCompKnee_ = nullptr;
     std::atomic<float>* pCompMakeup_ = nullptr;
+    std::atomic<float>* pCompLookahead_ = nullptr;
+
+    std::atomic<float>* pDynEqActive_ = nullptr;
+    std::atomic<float>* pDynEqFreq_ = nullptr;
+    std::atomic<float>* pDynEqThresh_ = nullptr;
+    std::atomic<float>* pDynEqRatio_ = nullptr;
+    std::atomic<float>* pDynEqAttack_ = nullptr;
+    std::atomic<float>* pDynEqRelease_ = nullptr;
+    std::atomic<float>* pDynEqCut_ = nullptr;
+    std::atomic<float>* pDynEqQ_ = nullptr;
+
+    std::atomic<float>* pSatActive_ = nullptr;
+    std::atomic<float>* pSatDrive_ = nullptr;
+    std::atomic<float>* pSatMix_ = nullptr;
+    std::atomic<float>* pExciterActive_ = nullptr;
+    std::atomic<float>* pExciterAmount_ = nullptr;
+    std::atomic<float>* pExciterFreq_ = nullptr;
+    std::atomic<float>* pDoublerActive_ = nullptr;
+    std::atomic<float>* pDoublerAmount_ = nullptr;
+    std::atomic<float>* pDoublerDelay_ = nullptr;
+    std::atomic<float>* pDoublerMod_ = nullptr;
+    std::atomic<float>* pDoublerWidth_ = nullptr;
+    std::atomic<float>* pMicActive_ = nullptr;
+    std::atomic<float>* pMicProfile_ = nullptr;
+    std::atomic<float>* pMicAmount_ = nullptr;
 
     std::atomic<float>* pDeEssActive_ = nullptr;
     std::atomic<float>* pDeEssThresh_ = nullptr;

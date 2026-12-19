@@ -16,6 +16,11 @@
 #include "DSP/Delay.h"
 #include "DSP/Reverb.h"
 #include "DSP/OutputProcessor.h"
+#include "DSP/DynamicEqualizer.h"
+#include "DSP/ProEffects.h"
+#include "DSP/TruePeakLimiter.h"
+#include "DSP/VocalCalibration.h"
+#include "DSP/RNNoiseProcessor.h"
 
 using namespace lmf::dsp;
 
@@ -423,6 +428,98 @@ void testOutputLimiterAnalogAndStability() {
     assert(toxic.isAllFinite());
 }
 
+void testNewProfessionalModules() {
+    Compressor lookahead;
+    lookahead.prepare(48000.0, 512);
+    lookahead.setParameters({ true, -18.0f, 4.0f, 5.0f, 80.0f, 50.0f, 2.0f, 5.0f });
+    assert(lookahead.getLatencySamples() == 240);
+
+    DynamicEqualizer dynEq;
+    DynamicEqualizer::Parameters dynP;
+    dynP.active = true;
+    dynP.frequencyHz = 3000.0f;
+    dynP.thresholdDb = -30.0f;
+    dynP.maxCutDb = 6.0f;
+    dynEq.setParameters(dynP);
+    dynEq.prepare(48000.0, 512);
+
+    AudioBuf eqBuf(2, 9600);
+    eqBuf.fillSine(48000.0, 3000.0, 0.6f, 0.6f);
+    dynEq.process(eqBuf.ptrs, 2, eqBuf.samples);
+    assert(eqBuf.isAllFinite());
+    assert(eqBuf.rms() < 0.55f);
+
+    Saturation sat;
+    Saturation::Parameters satP{ true, 12.0f, 100.0f, 4 };
+    sat.prepare(48000.0, 512);
+    sat.setParameters(satP);
+    AudioBuf satBuf(2, 9600);
+    satBuf.fillSine(48000.0, 440.0, 0.9f, 0.9f);
+    sat.process(satBuf.ptrs, 2, satBuf.samples);
+    assert(satBuf.isAllFinite());
+    assert(satBuf.maxAbs() < 1.05f);
+
+    Exciter exciter;
+    Exciter::Parameters excP{ true, 45.0f, 3000.0f };
+    exciter.prepare(48000.0, 512);
+    exciter.setParameters(excP);
+    AudioBuf excBuf(2, 9600);
+    excBuf.fillSine(48000.0, 5000.0, 0.35f, 0.35f);
+    const float excBefore = excBuf.rms();
+    exciter.process(excBuf.ptrs, 2, excBuf.samples);
+    assert(excBuf.isAllFinite());
+    assert(std::abs(excBuf.rms() - excBefore) < excBefore * 0.35f);
+
+    Doubler doubler;
+    Doubler::Parameters doubleP{ true, 35.0f, 18.0f, 0.35f, 100.0f };
+    doubler.prepare(48000.0, 512);
+    doubler.setParameters(doubleP);
+    AudioBuf doubleBuf(2, 9600);
+    doubleBuf.fillSine(48000.0, 440.0, 0.35f, 0.25f);
+    doubler.process(doubleBuf.ptrs, 2, doubleBuf.samples);
+    assert(doubleBuf.isAllFinite());
+
+    MicrophoneModel mic;
+    mic.prepare(48000.0, 512);
+    mic.setParameters({ true, MicrophoneModel::Profile::LargeDiaphragm, 80.0f });
+    AudioBuf micBuf(2, 9600);
+    micBuf.fillSine(48000.0, 3200.0, 0.4f, 0.4f);
+    mic.process(micBuf.ptrs, 2, micBuf.samples);
+    assert(micBuf.isAllFinite());
+
+    TruePeakLimiter tpl;
+    TruePeakLimiter::Parameters tplP{ true, -1.0f, 80.0f };
+    tpl.prepare(48000.0, 512);
+    tpl.setParameters(tplP);
+    AudioBuf hot(2, 9600);
+    hot.fillSine(48000.0, 1000.0, 1.8f, 1.8f);
+    tpl.process(hot.ptrs, 2, hot.samples);
+    assert(hot.isAllFinite());
+    assert(hot.maxAbs() <= dbToLinear(-1.0f) + 0.02f);
+
+    VocalCalibration calibration;
+    calibration.reset();
+    calibration.analyze(micBuf.ptrs, 2, micBuf.samples, 48000.0);
+    const VocalCalibration::Result result = calibration.getResult();
+    assert(result.peakDb > -30.0f);
+    assert(result.recommendedGateDb <= -30.0f);
+    assert(result.recommendedCompThresholdDb <= -12.0f);
+
+    RNNoiseProcessor rnnoise;
+    rnnoise.prepare(48000.0, 512);
+    rnnoise.setParameters({ true, 80.0f });
+    rnnoise.reset();
+    AudioBuf voiceAndNoise(2, 9600);
+    for (int i = 0; i < voiceAndNoise.samples; ++i) {
+        const float voice = std::sin(kTwoPiD * 220.0 * i / 48000.0) * 0.35f;
+        const float noise = ((i * 37) % 101 - 50) * 0.0004f;
+        voiceAndNoise.ch0[static_cast<size_t>(i)] = voice + noise;
+        if (voiceAndNoise.channels > 1) voiceAndNoise.ch1[static_cast<size_t>(i)] = voice + noise * 0.7f;
+    }
+    rnnoise.process(voiceAndNoise.ptrs, 2, voiceAndNoise.samples);
+    assert(voiceAndNoise.isAllFinite());
+}
+
 void testMultiSampleRateAndBlockSizes() {
     const double sampleRates[] = { 44100.0, 48000.0, 88200.0, 96000.0, 192000.0 };
     const int blockSizes[] = { 16, 32, 64, 73, 128, 256, 512, 1024, 2048 };
@@ -523,8 +620,9 @@ int main() {
     testStereoMonoCompatibility();
     testDelayPingPongAndReverbTypes();
     testOutputLimiterAnalogAndStability();
+    testNewProfessionalModules();
     testMultiSampleRateAndBlockSizes();
-    std::cout << "ALL 9 DSP UNIT & STABILITY TESTS PASSED!\n";
+    std::cout << "ALL PROFESSIONAL DSP UNIT & STABILITY TESTS PASSED!\n";
 
     runCpuBenchmark();
     return 0;

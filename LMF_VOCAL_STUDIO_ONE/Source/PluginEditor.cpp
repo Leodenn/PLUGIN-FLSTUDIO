@@ -28,6 +28,7 @@ LMFVocalStudioOneAudioProcessorEditor::LMFVocalStudioOneAudioProcessorEditor(LMF
       compReleaseKnob_(p.getAPVTS(), "comp_release", "Release", lmf::ui::Colors::modComp, "ms", lmf::ui::KnobComponent::Layout::Vertical, "10", "1k"),
       compKneeKnob_(p.getAPVTS(), "comp_knee", "Knee", lmf::ui::Colors::modComp, "%", lmf::ui::KnobComponent::Layout::Vertical, "Hard", "Soft"),
       compMakeupKnob_(p.getAPVTS(), "comp_makeup", "Makeup", lmf::ui::Colors::modComp, "dB", lmf::ui::KnobComponent::Layout::Vertical, "-12", "+24"),
+      compLookaheadKnob_(p.getAPVTS(), "comp_lookahead", "Lookahead", lmf::ui::Colors::modComp, "ms", lmf::ui::KnobComponent::Layout::Vertical, "0", "20"),
       deessThreshKnob_(p.getAPVTS(), "deess_threshold", "Threshold", lmf::ui::Colors::modDeEss, "dB", lmf::ui::KnobComponent::Layout::Vertical, "-60", "0"),
       deessFreqKnob_(p.getAPVTS(), "deess_freq", "Freq", lmf::ui::Colors::modDeEss, "Hz", lmf::ui::KnobComponent::Layout::Vertical, "1k", "16k"),
       deessAttackKnob_(p.getAPVTS(), "deess_attack", "Attack", lmf::ui::Colors::modDeEss, "ms", lmf::ui::KnobComponent::Layout::Vertical, "0.1", "100"),
@@ -46,6 +47,11 @@ LMFVocalStudioOneAudioProcessorEditor::LMFVocalStudioOneAudioProcessorEditor(LMF
       stereoPresenceKnob_(p.getAPVTS(), "stereo_presence", "Presence", lmf::ui::Colors::modStereo, "%", lmf::ui::KnobComponent::Layout::Vertical, "0", "100"),
       stereoWidthKnob_(p.getAPVTS(), "stereo_width", "Width", lmf::ui::Colors::modStereo, "%", lmf::ui::KnobComponent::Layout::Vertical, "0", "200"),
       stereoPanKnob_(p.getAPVTS(), "stereo_pan", "Pan", lmf::ui::Colors::modStereo, "%", lmf::ui::KnobComponent::Layout::Vertical, "L", "R"),
+      satDriveKnob_(p.getAPVTS(), "sat_drive", "Drive", lmf::ui::Colors::modReverb, "dB", lmf::ui::KnobComponent::Layout::Vertical, "0", "24"),
+      satMixKnob_(p.getAPVTS(), "sat_mix", "Sat Mix", lmf::ui::Colors::modReverb, "%", lmf::ui::KnobComponent::Layout::Vertical, "0", "100"),
+      exciterAmountKnob_(p.getAPVTS(), "exciter_amount", "Excite", lmf::ui::Colors::modReverb, "%", lmf::ui::KnobComponent::Layout::Vertical, "0", "100"),
+      doublerAmountKnob_(p.getAPVTS(), "doubler_amount", "Double", lmf::ui::Colors::modReverb, "%", lmf::ui::KnobComponent::Layout::Vertical, "0", "100"),
+      micAmountKnob_(p.getAPVTS(), "mic_amount", "Mic", lmf::ui::Colors::modReverb, "%", lmf::ui::KnobComponent::Layout::Vertical, "0", "100"),
       limThreshKnob_(p.getAPVTS(), "out_lim_thresh", "Threshold", lmf::ui::Colors::modLimiter, "dB", lmf::ui::KnobComponent::Layout::Vertical, "-12", "0"),
       limCeilingKnob_(p.getAPVTS(), "out_lim_ceiling", "Ceiling", lmf::ui::Colors::modLimiter, "dB", lmf::ui::KnobComponent::Layout::Vertical, "-6", "-0.1"),
       inGainKnob_(p.getAPVTS(), "in_gain", "Gain", lmf::ui::Colors::gold, "dB", lmf::ui::KnobComponent::Layout::Vertical, "-24", "+12"),
@@ -258,6 +264,7 @@ LMFVocalStudioOneAudioProcessorEditor::LMFVocalStudioOneAudioProcessorEditor(LMF
     compPanel_.addAndMakeVisible(compReleaseKnob_);
     compPanel_.addAndMakeVisible(compKneeKnob_);
     compPanel_.addAndMakeVisible(compMakeupKnob_);
+    compPanel_.addAndMakeVisible(compLookaheadKnob_);
     compPanel_.addAndMakeVisible(compGrMeter_);
 
     // E. De-Esser
@@ -303,6 +310,15 @@ LMFVocalStudioOneAudioProcessorEditor::LMFVocalStudioOneAudioProcessorEditor(LMF
     stereoPanel_.addAndMakeVisible(stereoPanKnob_);
     stereoMeter_.setOnClipClicked([this]() { audioProcessor_.resetClipIndicator(); });
     stereoPanel_.addAndMakeVisible(stereoMeter_);
+    stereoPanel_.addAndMakeVisible(satDriveKnob_);
+    stereoPanel_.addAndMakeVisible(satMixKnob_);
+    stereoPanel_.addAndMakeVisible(exciterAmountKnob_);
+    stereoPanel_.addAndMakeVisible(doublerAmountKnob_);
+    stereoPanel_.addAndMakeVisible(micAmountKnob_);
+    micProfileBox_.addItemList({ "Neutral", "Large Diaphragm", "Broadcast", "Ribbon", "Dynamic" }, 1);
+    stereoPanel_.addAndMakeVisible(micProfileBox_);
+    micProfileAtt_ = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
+        audioProcessor_.getAPVTS(), "mic_profile", micProfileBox_);
 
     // I. Protection Limiter
     limiterPanel_.addAndMakeVisible(limThreshKnob_);
@@ -436,7 +452,7 @@ void LMFVocalStudioOneAudioProcessorEditor::syncModuleEnableStates() {
     }
 
     const bool compOn = compPanel_.isModuleActive();
-    for (auto* k : { &compThreshKnob_, &compRatioKnob_, &compAttackKnob_, &compReleaseKnob_, &compKneeKnob_, &compMakeupKnob_ }) {
+    for (auto* k : { &compThreshKnob_, &compRatioKnob_, &compAttackKnob_, &compReleaseKnob_, &compKneeKnob_, &compMakeupKnob_, &compLookaheadKnob_ }) {
         k->setModuleEnabled(compOn);
     }
 
@@ -461,6 +477,11 @@ void LMFVocalStudioOneAudioProcessorEditor::syncModuleEnableStates() {
     for (auto* k : { &stereoPresenceKnob_, &stereoWidthKnob_, &stereoPanKnob_ }) {
         k->setModuleEnabled(stereoOn);
     }
+    satDriveKnob_.setModuleEnabled(audioProcessor_.getAPVTS().getRawParameterValue("sat_active")->load() >= 0.5f);
+    satMixKnob_.setModuleEnabled(audioProcessor_.getAPVTS().getRawParameterValue("sat_active")->load() >= 0.5f);
+    exciterAmountKnob_.setModuleEnabled(audioProcessor_.getAPVTS().getRawParameterValue("exciter_active")->load() >= 0.5f);
+    doublerAmountKnob_.setModuleEnabled(audioProcessor_.getAPVTS().getRawParameterValue("doubler_active")->load() >= 0.5f);
+    micAmountKnob_.setModuleEnabled(audioProcessor_.getAPVTS().getRawParameterValue("mic_active")->load() >= 0.5f);
 
     const bool limOn = limiterPanel_.isModuleActive();
     limThreshKnob_.setModuleEnabled(limOn);

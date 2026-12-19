@@ -96,6 +96,7 @@ private:
     lmf::ui::KnobComponent compReleaseKnob_;
     lmf::ui::KnobComponent compKneeKnob_;
     lmf::ui::KnobComponent compMakeupKnob_;
+    lmf::ui::KnobComponent compLookaheadKnob_;
     lmf::ui::MeterComponent compGrMeter_ { "GR", lmf::ui::MeterComponent::Mode::GainReduction };
 
     // E. De-Esser
@@ -130,6 +131,13 @@ private:
     lmf::ui::KnobComponent stereoWidthKnob_;
     lmf::ui::KnobComponent stereoPanKnob_;
     lmf::ui::MeterComponent stereoMeter_ { "L/R", lmf::ui::MeterComponent::Mode::StereoLevel, -36.0f };
+    lmf::ui::KnobComponent satDriveKnob_;
+    lmf::ui::KnobComponent satMixKnob_;
+    lmf::ui::KnobComponent exciterAmountKnob_;
+    lmf::ui::KnobComponent doublerAmountKnob_;
+    lmf::ui::KnobComponent micAmountKnob_;
+    juce::ComboBox micProfileBox_;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> micProfileAtt_;
 
     // I. Output / Protection Limiter
     lmf::ui::KnobComponent limThreshKnob_;
