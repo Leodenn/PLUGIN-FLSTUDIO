@@ -278,6 +278,25 @@ void testCompressorKneeAndMakeup() {
     assert(comp.getGainReductionDb() > 6.0f);
 }
 
+void testCompressorUsesRmsDetector() {
+    Compressor comp;
+    comp.setParameters({ true, -26.0f, 4.0f, 2.0f, 100.0f, 0.0f, 0.0f });
+    comp.prepare(48000.0, 512);
+
+    AudioBuf tone(2, 48000);
+    tone.fillSine(48000.0, 440.0, 0.1f, 0.1f);
+    for (int offset = 0; offset < tone.samples; offset += 480) {
+        float* block[] = { tone.ptrs[0] + offset, tone.ptrs[1] + offset };
+        comp.process(block, 2, 480);
+    }
+
+    // A 0.1-peak sine has an RMS level near -23 dBFS. At a -26 dB
+    // threshold and 4:1 ratio, steady-state reduction is about 2.3 dB.
+    assert(comp.getGainReductionDb() > 1.5f);
+    assert(comp.getGainReductionDb() < 3.0f);
+    assert(tone.isAllFinite());
+}
+
 void testDeEsser() {
     DeEsser ds;
     DeEsser::Parameters p;
@@ -519,12 +538,13 @@ int main() {
     testNoiseReductionModes();
     testSixBandEqualizer();
     testCompressorKneeAndMakeup();
+    testCompressorUsesRmsDetector();
     testDeEsser();
     testStereoMonoCompatibility();
     testDelayPingPongAndReverbTypes();
     testOutputLimiterAnalogAndStability();
     testMultiSampleRateAndBlockSizes();
-    std::cout << "ALL 9 DSP UNIT & STABILITY TESTS PASSED!\n";
+    std::cout << "ALL 10 DSP UNIT & STABILITY TESTS PASSED!\n";
 
     runCpuBenchmark();
     return 0;
