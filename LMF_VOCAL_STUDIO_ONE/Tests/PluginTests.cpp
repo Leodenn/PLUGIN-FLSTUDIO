@@ -157,7 +157,10 @@ void testAllFactoryPresetsFiniteAndEditorSafe() {
     // Instantiate and resize PluginEditor to verify all APVTS attachments match valid parameter IDs
     std::unique_ptr<juce::AudioProcessorEditor> editor(proc.createEditor());
     assert(editor != nullptr);
-    editor->setSize(1280, 780);
+    assert(editor->getWidth() == 900 && editor->getHeight() == 600);
+    editor->setSize(900, 600);
+    editor->setSize(720, 480);
+    editor->setSize(1920, 1080);
 }
 
 } // namespace

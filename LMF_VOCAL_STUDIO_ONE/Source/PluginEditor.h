@@ -52,6 +52,17 @@ private:
     juce::TextButton settingsDefaultBtn_ { "Default" };
     std::unique_ptr<juce::FileChooser> fileChooser_;
 
+    // Compact tabbed workspace pages
+    juce::Component inputPage_;
+    juce::Component gatePage_;
+    juce::Component eqPage_;
+    juce::Component compPage_;
+    juce::Component deessPage_;
+    juce::Component fxPage_;
+    juce::Component stereoPage_;
+    juce::Component outputPage_;
+    juce::TabbedComponent tabs_ { juce::TabbedButtonBar::TabsAtTop };
+
     // 9 Vertical Channel Strip Module Panels
     lmf::ui::ModulePanel gatePanel_;
     lmf::ui::ModulePanel nrPanel_;

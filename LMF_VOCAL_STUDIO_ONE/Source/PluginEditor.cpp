@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include <algorithm>
 #include <cmath>
 
 LMFVocalStudioOneAudioProcessorEditor::LMFVocalStudioOneAudioProcessorEditor(LMFVocalStudioOneAudioProcessor& p)
@@ -154,10 +155,28 @@ LMFVocalStudioOneAudioProcessorEditor::LMFVocalStudioOneAudioProcessorEditor(LMF
     };
     addAndMakeVisible(settingsDefaultBtn_);
 
-    // Add 9 Module Panels
+    tabs_.addTab("INPUT", lmf::ui::Colors::modNR, &inputPage_, false);
+    tabs_.addTab("GATE", lmf::ui::Colors::modGate, &gatePage_, false);
+    tabs_.addTab("EQ", lmf::ui::Colors::modEQ, &eqPage_, false);
+    tabs_.addTab("COMPRESSOR", lmf::ui::Colors::modComp, &compPage_, false);
+    tabs_.addTab("DE-ESSER", lmf::ui::Colors::modDeEss, &deessPage_, false);
+    tabs_.addTab("FX", lmf::ui::Colors::modReverb, &fxPage_, false);
+    tabs_.addTab("STEREO", lmf::ui::Colors::modStereo, &stereoPage_, false);
+    tabs_.addTab("OUTPUT", lmf::ui::Colors::modLimiter, &outputPage_, false);
+    addAndMakeVisible(tabs_);
+
+    inputPage_.addAndMakeVisible(nrPanel_);
+    gatePage_.addAndMakeVisible(gatePanel_);
+    eqPage_.addAndMakeVisible(eqPanel_);
+    compPage_.addAndMakeVisible(compPanel_);
+    deessPage_.addAndMakeVisible(deessPanel_);
+    fxPage_.addAndMakeVisible(reverbPanel_);
+    fxPage_.addAndMakeVisible(delayPanel_);
+    stereoPage_.addAndMakeVisible(stereoPanel_);
+    outputPage_.addAndMakeVisible(limiterPanel_);
+
     for (auto* panel : { &gatePanel_, &nrPanel_, &eqPanel_, &compPanel_, &deessPanel_,
                          &reverbPanel_, &delayPanel_, &stereoPanel_, &limiterPanel_ }) {
-        addAndMakeVisible(panel);
         panel->setOnActiveChanged([this](bool) { syncModuleEnableStates(); });
     }
 
@@ -344,8 +363,8 @@ LMFVocalStudioOneAudioProcessorEditor::LMFVocalStudioOneAudioProcessorEditor(LMF
     syncModuleEnableStates();
 
     setResizable(true, true);
-    setResizeLimits(1120, 700, 1920, 1200);
-    setSize(1360, 840);
+    setResizeLimits(720, 480, 1920, 1080);
+    setSize(900, 600);
 
     startTimerHz(30);
 }
@@ -497,363 +516,254 @@ void LMFVocalStudioOneAudioProcessorEditor::timerCallback() {
 void LMFVocalStudioOneAudioProcessorEditor::paint(juce::Graphics& g) {
     const int w = getWidth();
     const int h = getHeight();
+    constexpr int headerH = 46;
+    constexpr int footerH = 18;
+    constexpr int masterH = 80;
+    const int masterY = h - footerH - masterH - 5;
 
-    // Clean, modern LIGHT Studio gradient canvas
-    juce::ColourGradient chassisGrad(lmf::ui::Colors::chassisLight, 0.0f, 0.0f,
-                                     lmf::ui::Colors::chassisBottom, 0.0f, static_cast<float>(h), false);
-    g.setGradientFill(chassisGrad);
+    juce::ColourGradient background(lmf::ui::Colors::chassisLight, 0.0f, 0.0f,
+                                    lmf::ui::Colors::chassisBottom, 0.0f, static_cast<float>(h), false);
+    g.setGradientFill(background);
     g.fillAll();
 
-    // Top White Header Bar
-    const float headerH = 68.0f;
     g.setColour(lmf::ui::Colors::headerBar);
-    g.fillRect(0.0f, 0.0f, static_cast<float>(w), headerH);
+    g.fillRect(0, 0, w, headerH);
     g.setColour(lmf::ui::Colors::borderLight);
-    g.drawHorizontalLine(static_cast<int>(headerH), 0.0f, static_cast<float>(w));
-    // Subtle gold accent underline
-    g.setColour(lmf::ui::Colors::gold.withAlpha(0.55f));
-    g.fillRect(0.0f, headerH - 2.0f, static_cast<float>(w), 2.0f);
+    g.drawHorizontalLine(headerH - 1, 0.0f, static_cast<float>(w));
+    g.setColour(lmf::ui::Colors::gold.withAlpha(0.65f));
+    g.fillRect(0, headerH - 2, w, 2);
 
-    // Left Brand Crown + LMF RECORD'S
-    lmf::ui::StudioLookAndFeel::drawCrownLogo(g, juce::Rectangle<float>(16.0f, 15.0f, 38.0f, 34.0f),
-                                              lmf::ui::Colors::gold);
-    g.setFont(lmf::ui::StudioLookAndFeel::makeFont(17.5f, true));
+    lmf::ui::StudioLookAndFeel::drawCrownLogo(g, { 11.0f, 8.0f, 30.0f, 29.0f }, lmf::ui::Colors::gold);
+    g.setFont(lmf::ui::StudioLookAndFeel::makeFont(14.0f, true));
     g.setColour(lmf::ui::Colors::goldDark);
-    g.drawText("LMF RECORD'S", 62, 14, 190, 22, juce::Justification::centredLeft, false);
-
-    g.setFont(lmf::ui::StudioLookAndFeel::makeFont(9.0f, true));
-    g.setColour(lmf::ui::Colors::textSecondary);
-    g.drawText("PRO AUDIO ENGINEERING", 62, 37, 190, 13, juce::Justification::centredLeft, false);
-
-    // Center VOCAL STUDIO ONE Title
-    const int centerX = w / 2 - 230;
-    g.setFont(lmf::ui::StudioLookAndFeel::makeFont(26.0f, true, true));
-    g.setColour(lmf::ui::Colors::gold);
-    g.drawText("VOCAL", centerX - 30, 8, 135, 34, juce::Justification::centredRight, false);
-
-    g.setFont(lmf::ui::StudioLookAndFeel::makeFont(25.0f, true));
-    g.setColour(lmf::ui::Colors::textPrimary);
-    g.drawText("STUDIO ONE", centerX + 112, 9, 220, 34, juce::Justification::centredLeft, false);
-
-    g.setFont(lmf::ui::StudioLookAndFeel::makeFont(9.5f, true));
-    g.setColour(lmf::ui::Colors::electricBlue);
-    g.drawText("PROFESSIONAL VOCAL CHANNEL STRIP", centerX - 20, 43, 390, 14, juce::Justification::centred, false);
-
-    // Right VST3 Badge
-    const int vstBoxX = w - 74;
-    const juce::Rectangle<float> vstBox(static_cast<float>(vstBoxX), 13.0f, 58.0f, 22.0f);
-    g.setColour(lmf::ui::Colors::electricBlue.withAlpha(0.08f));
-    g.fillRoundedRectangle(vstBox, 4.5f);
-    g.setColour(lmf::ui::Colors::electricBlue);
-    g.drawRoundedRectangle(vstBox, 4.5f, 1.2f);
-    g.setFont(lmf::ui::StudioLookAndFeel::makeFont(11.0f, true));
-    g.setColour(lmf::ui::Colors::electricBlue);
-    g.drawText("VST3", vstBox, juce::Justification::centred, false);
-
-    g.setFont(lmf::ui::StudioLookAndFeel::makeFont(9.0f, true));
-    g.setColour(lmf::ui::Colors::textSecondary);
-    g.drawText("64 BIT", vstBoxX, 38, 58, 13, juce::Justification::centred, false);
-
+    g.drawText("LMF RECORD'S", 46, 7, 150, 18, juce::Justification::centredLeft, false);
     g.setFont(lmf::ui::StudioLookAndFeel::makeFont(9.5f, true));
     g.setColour(lmf::ui::Colors::textSecondary);
-    g.drawText("Preset:", w - 392, 11, 46, 20, juce::Justification::centredLeft, false);
+    g.drawText("VOCAL STUDIO ONE  |  VST3", 47, 25, 170, 13, juce::Justification::centredLeft, false);
 
-    // Bottom Master Console Cards
-    const int footerH = 26;
-    const int masterH = 144;
-    const int masterY = h - footerH - masterH - 6;
+    const juce::Rectangle<float> console(8.0f, static_cast<float>(masterY), static_cast<float>(w - 16),
+                                         static_cast<float>(masterH));
+    g.setColour(juce::Colour(0xFF94A3B8).withAlpha(0.14f));
+    g.fillRoundedRectangle(console.translated(0.0f, 1.0f), 7.0f);
+    g.setColour(lmf::ui::Colors::panelBgTop);
+    g.fillRoundedRectangle(console, 7.0f);
+    g.setColour(lmf::ui::Colors::borderLight);
+    g.drawRoundedRectangle(console, 7.0f, 1.0f);
+    g.setColour(lmf::ui::Colors::gold.withAlpha(0.65f));
+    g.fillRoundedRectangle(console.getX() + 10.0f, console.getY() + 1.0f, console.getWidth() - 20.0f, 2.0f, 1.0f);
 
-    auto drawWellBox = [&g](juce::Rectangle<float> r) {
-        g.setColour(juce::Colour(0xFF94A3B8).withAlpha(0.14f));
-        g.fillRoundedRectangle(r.translated(0.0f, 1.2f), 7.5f);
-        g.setColour(juce::Colours::white);
-        g.fillRoundedRectangle(r, 7.5f);
-        g.setColour(lmf::ui::Colors::borderLight);
-        g.drawRoundedRectangle(r, 7.5f, 1.0f);
-    };
-
-    const int leftBrandW = static_cast<int>(w * 0.20f);
-    const int inOutW = static_cast<int>(w * 0.14f);
-    const int rightCtrlW = static_cast<int>(w * 0.21f);
-    const int centerWaveW = w - 24 - leftBrandW - inOutW * 2 - rightCtrlW - 32;
-
-    int cx = 12;
-    const juce::Rectangle<float> brandBox(static_cast<float>(cx), static_cast<float>(masterY),
-                                          static_cast<float>(leftBrandW), static_cast<float>(masterH));
-    drawWellBox(brandBox);
-    lmf::ui::StudioLookAndFeel::drawCrownLogo(g, juce::Rectangle<float>(brandBox.getX() + 24.0f, brandBox.getY() + 34.0f, 26.0f, 20.0f),
-                                              lmf::ui::Colors::gold);
-    g.setFont(lmf::ui::StudioLookAndFeel::makeFont(13.5f, true));
-    g.setColour(lmf::ui::Colors::goldDark);
-    g.drawText("LMF RECORD'S", static_cast<int>(brandBox.getX()) + 56, masterY + 34, leftBrandW - 64, 22,
-               juce::Justification::centredLeft, false);
-    g.setFont(lmf::ui::StudioLookAndFeel::makeFont(14.5f, false, true));
+    g.setFont(lmf::ui::StudioLookAndFeel::makeFont(8.5f, true));
     g.setColour(lmf::ui::Colors::textSecondary);
-    g.drawText("Tu voz, nuestro sonido...", static_cast<int>(brandBox.getX()) + 10, masterY + 72, leftBrandW - 20, 24,
-               juce::Justification::centred, false);
+    g.drawText("INPUT", 17, masterY + 4, 100, 11, juce::Justification::centredLeft, false);
+    g.drawText("OUTPUT", w - 340, masterY + 4, 100, 11, juce::Justification::centredLeft, false);
+    g.drawText("MASTER", w - 190, masterY + 4, 150, 11, juce::Justification::centredLeft, false);
 
-    cx += leftBrandW + 8;
-
-    const juce::Rectangle<float> inBox(static_cast<float>(cx), static_cast<float>(masterY),
-                                       static_cast<float>(inOutW), static_cast<float>(masterH));
-    drawWellBox(inBox);
-    g.setFont(lmf::ui::StudioLookAndFeel::makeFont(10.0f, true));
-    g.setColour(lmf::ui::Colors::textPrimary);
-    g.drawText("INPUT STAGE", static_cast<int>(inBox.getX()), masterY + 6, inOutW, 14, juce::Justification::centred, false);
-    cx += inOutW + 8 + centerWaveW + 8;
-
-    const juce::Rectangle<float> outBox(static_cast<float>(cx), static_cast<float>(masterY),
-                                        static_cast<float>(inOutW), static_cast<float>(masterH));
-    drawWellBox(outBox);
-    g.setFont(lmf::ui::StudioLookAndFeel::makeFont(10.0f, true));
-    g.setColour(lmf::ui::Colors::textPrimary);
-    g.drawText("OUTPUT STAGE", static_cast<int>(outBox.getX()), masterY + 6, inOutW, 14, juce::Justification::centred, false);
-    cx += inOutW + 8;
-
-    const juce::Rectangle<float> ctrlBox(static_cast<float>(cx), static_cast<float>(masterY),
-                                         static_cast<float>(rightCtrlW), static_cast<float>(masterH));
-    drawWellBox(ctrlBox);
-    g.setFont(lmf::ui::StudioLookAndFeel::makeFont(9.5f, true));
-    g.setColour(lmf::ui::Colors::textSecondary);
-    g.drawText("MASTER & ANALOG STAGE", static_cast<int>(ctrlBox.getX()) + 12, masterY + 10, rightCtrlW - 24, 14,
-               juce::Justification::centredLeft, false);
-
-    lmf::ui::StudioLookAndFeel::drawCrownLogo(g, juce::Rectangle<float>(ctrlBox.getRight() - 56.0f, masterY + 48.0f, 32.0f, 22.0f),
-                                              lmf::ui::Colors::gold);
-    g.setFont(lmf::ui::StudioLookAndFeel::makeFont(9.5f, true, true));
-    g.setColour(lmf::ui::Colors::goldDark);
-    g.drawText("LMF RECORD'S", static_cast<int>(ctrlBox.getRight()) - 80, masterY + 74, 76, 16,
-               juce::Justification::centred, false);
-
-    // Bottom Status Strip
-    const int footY = h - footerH;
+    const int footerY = h - footerH;
     g.setColour(lmf::ui::Colors::headerBar);
-    g.fillRect(0, footY, w, footerH);
+    g.fillRect(0, footerY, w, footerH);
     g.setColour(lmf::ui::Colors::borderLight);
-    g.drawHorizontalLine(footY, 0.0f, static_cast<float>(w));
-
-    g.setFont(lmf::ui::StudioLookAndFeel::makeFont(8.8f, false));
+    g.drawHorizontalLine(footerY, 0.0f, static_cast<float>(w));
+    g.setFont(lmf::ui::StudioLookAndFeel::makeFont(8.5f, false));
     g.setColour(lmf::ui::Colors::textSecondary);
-    g.drawText("GATE  ->  NOISE RED.  ->  6-BAND EQ  ->  COMP  ->  DE-ESSER  ->  PRESENCE  ->  DELAY  ->  REVERB  ->  LIMITER",
-               16, footY, w - 260, footerH, juce::Justification::centredLeft, false);
-
-    g.setFont(lmf::ui::StudioLookAndFeel::makeFont(9.2f, true));
-    g.setColour(lmf::ui::Colors::goldDark);
-    g.drawText("LMF RECORD'S  |  VOCAL STUDIO ONE v1.0", w - 250, footY, 236, footerH,
+    g.drawText("LMF RECORD'S  |  VOCAL STUDIO ONE v1.0", 12, footerY, w - 24, footerH,
                juce::Justification::centredRight, false);
 }
 
 void LMFVocalStudioOneAudioProcessorEditor::resized() {
     const int w = getWidth();
     const int h = getHeight();
+    constexpr int headerH = 46;
+    constexpr int footerH = 18;
+    constexpr int masterH = 80;
+    const int masterY = h - footerH - masterH - 5;
 
-    // Header right preset rack
-    const int pRight = w - 88;
-    prevPresetBtn_.setBounds(pRight - 254, 10, 22, 22);
-    nextPresetBtn_.setBounds(pRight - 230, 10, 22, 22);
-    presetBox_.setBounds(pRight - 204, 10, 204, 22);
+    int right = w - 10;
+    const auto placeHeaderControl = [&right](juce::Component& component, int width) {
+        right -= width;
+        component.setBounds(right, 10, width, 24);
+        right -= 4;
+    };
+    placeHeaderControl(settingsDefaultBtn_, 54);
+    placeHeaderControl(loadPresetBtn_, 44);
+    placeHeaderControl(savePresetBtn_, 44);
+    placeHeaderControl(copyAbButton_, 40);
+    placeHeaderControl(abButton_, 50);
+    placeHeaderControl(presetBox_, 138);
+    placeHeaderControl(nextPresetBtn_, 20);
+    placeHeaderControl(prevPresetBtn_, 20);
 
-    abButton_.setBounds(pRight - 296, 37, 56, 22);
-    copyAbButton_.setBounds(pRight - 236, 37, 46, 22);
-    savePresetBtn_.setBounds(pRight - 186, 37, 56, 22);
-    loadPresetBtn_.setBounds(pRight - 126, 37, 56, 22);
-    settingsDefaultBtn_.setBounds(pRight - 66, 37, 66, 22);
+    const int tabsBottom = masterY - 5;
+    tabs_.setBounds(8, headerH, w - 16, std::max(0, tabsBottom - headerH));
 
-    // 9 Channel Strip Columns
-    const int footerH = 26;
-    const int masterH = 144;
-    const int rackTop = 76;
-    const int rackH = h - rackTop - masterH - footerH - 14;
-    const int availW = w - 24;
-    const int gap = 6;
-    const int colSpace = availW - gap * 8;
-
-    const float weights[9] = { 0.114f, 0.100f, 0.156f, 0.128f, 0.098f, 0.112f, 0.104f, 0.090f, 0.098f };
-    juce::Component* panels[9] = {
-        &gatePanel_, &nrPanel_, &eqPanel_, &compPanel_, &deessPanel_,
-        &reverbPanel_, &delayPanel_, &stereoPanel_, &limiterPanel_
+    const auto cell = [](juce::Rectangle<int> row, int index, int count) {
+        const int left = row.getX() + row.getWidth() * index / count;
+        const int rightEdge = row.getX() + row.getWidth() * (index + 1) / count;
+        return juce::Rectangle<int>(left, row.getY(), rightEdge - left, row.getHeight());
+    };
+    const auto panelBounds = [](juce::Component& page) {
+        return page.getLocalBounds().reduced(8, 6);
     };
 
-    int rx = 12;
-    for (int i = 0; i < 9; ++i) {
-        const int cw = (i == 8) ? (w - 12 - rx) : static_cast<int>(colSpace * weights[i]);
-        panels[i]->setBounds(rx, rackTop, cw, rackH);
-        rx += cw + gap;
+    gatePanel_.setBounds(panelBounds(gatePage_));
+    nrPanel_.setBounds(panelBounds(inputPage_));
+    eqPanel_.setBounds(panelBounds(eqPage_));
+    compPanel_.setBounds(panelBounds(compPage_));
+    deessPanel_.setBounds(panelBounds(deessPage_));
+    stereoPanel_.setBounds(panelBounds(stereoPage_));
+    limiterPanel_.setBounds(panelBounds(outputPage_));
+
+    auto fxArea = panelBounds(fxPage_);
+    const int fxGap = 8;
+    const int fxWidth = std::max(0, (fxArea.getWidth() - fxGap) / 2);
+    reverbPanel_.setBounds(fxArea.removeFromLeft(fxWidth));
+    fxArea.removeFromLeft(fxGap);
+    delayPanel_.setBounds(fxArea);
+
+    // Gate: five controls, activity meter and side-chain filter in a compact two-row layout.
+    {
+        auto area = gatePanel_.getContentArea();
+        auto filterRow = area.removeFromBottom(34);
+        gateKeyLabel_.setBounds(filterRow.removeFromTop(13));
+        gateKeyFilterBox_.setBounds(filterRow.reduced(2, 0));
+        auto meterArea = area.removeFromRight(26).reduced(1, 3);
+        gateMeter_.setBounds(meterArea);
+        auto top = area.removeFromTop(area.getHeight() / 2);
+        gateThreshKnob_.setBounds(cell(top, 0, 3).reduced(2, 0));
+        gateAttackKnob_.setBounds(cell(top, 1, 3).reduced(2, 0));
+        gateHoldKnob_.setBounds(cell(top, 2, 3).reduced(2, 0));
+        gateReleaseKnob_.setBounds(cell(area, 0, 2).reduced(2, 0));
+        gateRangeKnob_.setBounds(cell(area, 1, 2).reduced(2, 0));
     }
 
-    // 1. GATE layout (Threshold, Attack, Hold, Release, Range, Key Filter + Activity Meter)
+    // Input noise reduction: four controls in a two-by-two grid, with mode selection below.
     {
-        auto a = gatePanel_.getContentArea();
-        auto bottomCtrl = a.removeFromBottom(38);
-        gateKeyLabel_.setBounds(bottomCtrl.removeFromTop(14));
-        gateKeyFilterBox_.setBounds(bottomCtrl.reduced(2, 1));
-
-        const int rowH = static_cast<int>(a.getHeight() * 0.31f);
-        gateThreshKnob_.setBounds(a.removeFromTop(rowH).reduced(8, 0));
-
-        auto r2 = a.removeFromTop(rowH);
-        gateAttackKnob_.setBounds(r2.removeFromLeft(r2.getWidth() / 2));
-        gateHoldKnob_.setBounds(r2);
-
-        gateMeter_.setBounds(a.removeFromRight(22).reduced(2, 4));
-        gateReleaseKnob_.setBounds(a.removeFromLeft(a.getWidth() / 2));
-        gateRangeKnob_.setBounds(a);
+        auto area = nrPanel_.getContentArea();
+        auto modeRow = area.removeFromBottom(34);
+        nrModeLabel_.setBounds(modeRow.removeFromTop(13));
+        nrModeBox_.setBounds(modeRow.reduced(2, 0));
+        auto top = area.removeFromTop(area.getHeight() / 2);
+        nrAmountKnob_.setBounds(cell(top, 0, 2).reduced(3, 0));
+        nrThreshKnob_.setBounds(cell(top, 1, 2).reduced(3, 0));
+        nrAttackKnob_.setBounds(cell(area, 0, 2).reduced(3, 0));
+        nrReleaseKnob_.setBounds(cell(area, 1, 2).reduced(3, 0));
     }
 
-    // 2. NOISE REDUCTION layout
+    // EQ: responsive curve, band selector and three controls for the selected band.
     {
-        auto a = nrPanel_.getContentArea();
-        auto bottomCtrl = a.removeFromBottom(38);
-        nrModeLabel_.setBounds(bottomCtrl.removeFromTop(14));
-        nrModeBox_.setBounds(bottomCtrl.reduced(2, 1));
-
-        const int rowH = a.getHeight() / 3;
-        nrAmountKnob_.setBounds(a.removeFromTop(rowH).reduced(8, 0));
-        nrThreshKnob_.setBounds(a.removeFromTop(rowH).reduced(8, 0));
-        nrAttackKnob_.setBounds(a.removeFromLeft(a.getWidth() / 2));
-        nrReleaseKnob_.setBounds(a);
-    }
-
-    // 3. 6-BAND EQUALIZER layout
-    {
-        auto a = eqPanel_.getContentArea();
-        eqCurve_.setBounds(a.removeFromTop(static_cast<int>(a.getHeight() * 0.36f)));
-        a.removeFromTop(5);
-
-        // 6 band selector tabs
-        auto tabRow = a.removeFromTop(24);
-        const int tabW = tabRow.getWidth() / lmf::dsp::Equalizer::kNumBands;
+        auto area = eqPanel_.getContentArea();
+        const int curveHeight = std::min(100, std::max(54, area.getHeight() / 3));
+        eqCurve_.setBounds(area.removeFromTop(std::min(curveHeight, area.getHeight())));
+        area.removeFromTop(std::min(4, area.getHeight()));
+        auto tabRow = area.removeFromTop(std::min(22, area.getHeight()));
         for (int i = 0; i < lmf::dsp::Equalizer::kNumBands; ++i) {
-            const int tx = tabRow.getX() + i * tabW;
-            const int tw = (i == lmf::dsp::Equalizer::kNumBands - 1) ? (tabRow.getRight() - tx) : (tabW - 2);
-            eqBandTabBtns_[static_cast<size_t>(i)].setBounds(tx, tabRow.getY(), tw, tabRow.getHeight());
+            eqBandTabBtns_[static_cast<size_t>(i)].setBounds(cell(tabRow, i, lmf::dsp::Equalizer::kNumBands).reduced(1, 0));
         }
-        a.removeFromTop(6);
-
-        // Active band controls
-        auto onRow = a.removeFromTop(24);
-        auto knobArea = a.withTrimmedTop(6);
-        auto topKnobs = knobArea.removeFromTop(knobArea.getHeight() / 2);
-
-        for (int i = 0; i < lmf::dsp::Equalizer::kNumBands; ++i) {
-            auto& set = eqBandSets_[static_cast<size_t>(i)];
+        auto onRow = area.removeFromTop(std::min(22, area.getHeight()));
+        for (auto& set : eqBandSets_)
             set.onBtn.setBounds(onRow.reduced(4, 0));
+        auto controls = area.reduced(3, 0);
+        for (auto& set : eqBandSets_) {
             if (set.gainKnob) {
-                auto tk = topKnobs;
-                set.freqKnob->setBounds(tk.removeFromLeft(tk.getWidth() / 2));
-                set.gainKnob->setBounds(tk);
-                set.qKnob->setBounds(knobArea.reduced(18, 2));
+                set.freqKnob->setBounds(cell(controls, 0, 3));
+                set.gainKnob->setBounds(cell(controls, 1, 3));
+                set.qKnob->setBounds(cell(controls, 2, 3));
             } else {
-                set.freqKnob->setBounds(topKnobs.reduced(16, 0));
-                set.qKnob->setBounds(knobArea.reduced(16, 2));
+                set.freqKnob->setBounds(cell(controls, 0, 2));
+                set.qKnob->setBounds(cell(controls, 1, 2));
             }
         }
     }
 
-    // 4. COMPRESSOR layout
+    // Compressor: paired controls with a dedicated gain-reduction meter.
     {
-        auto a = compPanel_.getContentArea();
-        const int r1H = static_cast<int>(a.getHeight() * 0.31f);
-        auto r1 = a.removeFromTop(r1H);
-        compThreshKnob_.setBounds(r1.removeFromLeft(r1.getWidth() / 2));
-        compRatioKnob_.setBounds(r1);
-
-        auto r2 = a.removeFromTop(r1H);
-        compAttackKnob_.setBounds(r2.removeFromLeft(r2.getWidth() / 2));
-        compReleaseKnob_.setBounds(r2);
-
-        compGrMeter_.setBounds(a.removeFromRight(40).reduced(2, 4));
-        auto leftBot = a;
-        compKneeKnob_.setBounds(leftBot.removeFromTop(leftBot.getHeight() / 2));
-        compMakeupKnob_.setBounds(leftBot);
+        auto area = compPanel_.getContentArea();
+        auto meterArea = area.removeFromRight(34).reduced(2, 3);
+        compGrMeter_.setBounds(meterArea);
+        auto top = area.removeFromTop(area.getHeight() / 2);
+        compThreshKnob_.setBounds(cell(top, 0, 2).reduced(2, 0));
+        compRatioKnob_.setBounds(cell(top, 1, 2).reduced(2, 0));
+        auto bottom = area;
+        const int rowHeight = bottom.getHeight() / 2;
+        compAttackKnob_.setBounds(cell(bottom.withHeight(rowHeight), 0, 2).reduced(2, 0));
+        compReleaseKnob_.setBounds(cell(bottom.withHeight(rowHeight), 1, 2).reduced(2, 0));
+        auto secondRow = bottom.withY(bottom.getY() + rowHeight).withHeight(bottom.getHeight() - rowHeight);
+        compKneeKnob_.setBounds(cell(secondRow, 0, 2).reduced(2, 0));
+        compMakeupKnob_.setBounds(cell(secondRow, 1, 2).reduced(2, 0));
     }
 
-    // 5. DE-ESSER layout
+    // De-Esser: three controls above two controls, preserving usable dial dimensions.
     {
-        auto a = deessPanel_.getContentArea();
-        const int rH = a.getHeight() / 4;
-        deessThreshKnob_.setBounds(a.removeFromTop(rH).reduced(6, 0));
-        deessFreqKnob_.setBounds(a.removeFromTop(rH).reduced(6, 0));
-        auto midRow = a.removeFromTop(rH);
-        deessAttackKnob_.setBounds(midRow.removeFromLeft(midRow.getWidth() / 2));
-        deessReleaseKnob_.setBounds(midRow);
-        deessAmountKnob_.setBounds(a.reduced(6, 0));
+        auto area = deessPanel_.getContentArea();
+        auto top = area.removeFromTop(area.getHeight() / 2);
+        deessThreshKnob_.setBounds(cell(top, 0, 3).reduced(2, 0));
+        deessFreqKnob_.setBounds(cell(top, 1, 3).reduced(2, 0));
+        deessAmountKnob_.setBounds(cell(top, 2, 3).reduced(2, 0));
+        deessAttackKnob_.setBounds(cell(area, 0, 2).reduced(2, 0));
+        deessReleaseKnob_.setBounds(cell(area, 1, 2).reduced(2, 0));
     }
 
-    // 6. REVERB layout (Room Size, Decay, Damping, Wet/Dry, Pre-Delay, Type)
+    // FX: reverb and delay sit side by side, each with a two-column control grid.
     {
-        auto a = reverbPanel_.getContentArea();
-        auto bottomCtrl = a.removeFromBottom(38);
-        reverbTypeLabel_.setBounds(bottomCtrl.removeFromTop(14));
-        reverbTypeBox_.setBounds(bottomCtrl.reduced(2, 1));
-
-        const int rH = a.getHeight() / 3;
-        auto r1 = a.removeFromTop(rH);
-        reverbRoomSizeKnob_.setBounds(r1.removeFromLeft(r1.getWidth() / 2));
-        reverbDecayKnob_.setBounds(r1);
-
-        auto r2 = a.removeFromTop(rH);
-        reverbDampingKnob_.setBounds(r2.removeFromLeft(r2.getWidth() / 2));
-        reverbMixKnob_.setBounds(r2);
-
-        reverbPredelayKnob_.setBounds(a.reduced(10, 0));
+        auto area = reverbPanel_.getContentArea();
+        auto typeRow = area.removeFromBottom(34);
+        reverbTypeLabel_.setBounds(typeRow.removeFromTop(13));
+        reverbTypeBox_.setBounds(typeRow.reduced(2, 0));
+        auto firstRow = area.removeFromTop(area.getHeight() / 2);
+        reverbRoomSizeKnob_.setBounds(cell(firstRow, 0, 2).reduced(2, 0));
+        reverbDecayKnob_.setBounds(cell(firstRow, 1, 2).reduced(2, 0));
+        auto secondRow = area.removeFromTop(area.getHeight() / 2);
+        reverbDampingKnob_.setBounds(cell(secondRow, 0, 2).reduced(2, 0));
+        reverbMixKnob_.setBounds(cell(secondRow, 1, 2).reduced(2, 0));
+        reverbPredelayKnob_.setBounds(area.reduced(4, 0));
+    }
+    {
+        auto area = delayPanel_.getContentArea();
+        auto typeRow = area.removeFromBottom(34);
+        delayTypeLabel_.setBounds(typeRow.removeFromTop(13));
+        delayTypeBox_.setBounds(typeRow.reduced(2, 0));
+        auto firstRow = area.removeFromTop(area.getHeight() / 3);
+        delayMixKnob_.setBounds(cell(firstRow, 0, 2).reduced(2, 0));
+        delayTimeKnob_.setBounds(cell(firstRow, 1, 2).reduced(2, 0));
+        auto secondRow = area.removeFromTop(area.getHeight() / 2);
+        delayFeedbackKnob_.setBounds(cell(secondRow, 0, 2).reduced(2, 0));
+        delayLowCutKnob_.setBounds(cell(secondRow, 1, 2).reduced(2, 0));
+        delayHighCutKnob_.setBounds(area.reduced(4, 0));
     }
 
-    // 7. DELAY layout
+    // Stereo and output retain their meters while sharing available space proportionally.
     {
-        auto a = delayPanel_.getContentArea();
-        auto bottomCtrl = a.removeFromBottom(38);
-        delayTypeLabel_.setBounds(bottomCtrl.removeFromTop(14));
-        delayTypeBox_.setBounds(bottomCtrl.reduced(2, 1));
-
-        const int rH = a.getHeight() / 4;
-        delayMixKnob_.setBounds(a.removeFromTop(rH).reduced(6, 0));
-        delayTimeKnob_.setBounds(a.removeFromTop(rH).reduced(6, 0));
-        delayFeedbackKnob_.setBounds(a.removeFromTop(rH).reduced(6, 0));
-        delayLowCutKnob_.setBounds(a.removeFromLeft(a.getWidth() / 2));
-        delayHighCutKnob_.setBounds(a);
+        auto area = stereoPanel_.getContentArea();
+        auto knobs = area.removeFromTop(static_cast<int>(area.getHeight() * 0.58f));
+        stereoPresenceKnob_.setBounds(cell(knobs, 0, 3).reduced(2, 0));
+        stereoWidthKnob_.setBounds(cell(knobs, 1, 3).reduced(2, 0));
+        stereoPanKnob_.setBounds(cell(knobs, 2, 3).reduced(2, 0));
+        stereoMeter_.setBounds(area.reduced(4, 2));
+    }
+    {
+        auto area = limiterPanel_.getContentArea();
+        auto knobs = area.removeFromTop(static_cast<int>(area.getHeight() * 0.55f));
+        limThreshKnob_.setBounds(cell(knobs, 0, 2).reduced(2, 0));
+        limCeilingKnob_.setBounds(cell(knobs, 1, 2).reduced(2, 0));
+        limOutputMeter_.setBounds(area.reduced(4, 2));
     }
 
-    // 8. PRESENCE / STEREO layout
-    {
-        auto a = stereoPanel_.getContentArea();
-        const int kH = static_cast<int>(a.getHeight() * 0.22f);
-        stereoPresenceKnob_.setBounds(a.removeFromTop(kH));
-        stereoWidthKnob_.setBounds(a.removeFromTop(kH));
-        stereoPanKnob_.setBounds(a.removeFromTop(kH));
-        stereoMeter_.setBounds(a.reduced(6, 4));
-    }
-
-    // 9. PROTECTION LIMITER layout
-    {
-        auto a = limiterPanel_.getContentArea();
-        const int kH = static_cast<int>(a.getHeight() * 0.27f);
-        limThreshKnob_.setBounds(a.removeFromTop(kH).reduced(4, 0));
-        limCeilingKnob_.setBounds(a.removeFromTop(kH).reduced(4, 0));
-        limOutputMeter_.setBounds(a.reduced(6, 4));
-    }
-
-    // Bottom Master Console bounds
-    const int masterY = h - footerH - masterH - 6;
-    const int leftBrandW = static_cast<int>(w * 0.20f);
-    const int inOutW = static_cast<int>(w * 0.14f);
-    const int rightCtrlW = static_cast<int>(w * 0.21f);
-    const int centerWaveW = w - 24 - leftBrandW - inOutW * 2 - rightCtrlW - 32;
-
-    int mx = 12 + leftBrandW + 8;
-
-    masterInputMeter_.setBounds(mx + 8, masterY + 22, 48, masterH - 28);
-    inGainKnob_.setBounds(mx + 62, masterY + 24, inOutW - 70, masterH - 28);
-    mx += inOutW + 8;
-
-    waveform_.setBounds(mx, masterY, centerWaveW, masterH);
-    mx += centerWaveW + 8;
-
-    outGainKnob_.setBounds(mx + 8, masterY + 24, inOutW - 70, masterH - 28);
-    masterOutputMeter_.setBounds(mx + inOutW - 56, masterY + 22, 48, masterH - 28);
-    mx += inOutW + 8;
-
-    analogModeBtn_.setBounds(mx + 14, masterY + 34, 96, 24);
-    globalBypassBtn_.setBounds(mx + 14, masterY + 76, 72, 28);
-    resetBtn_.setBounds(mx + 92, masterY + 76, 66, 28);
+    // Master strip: meters and gain controls flank the waveform; utility buttons remain visible.
+    const int innerX = 14;
+    const int innerWidth = std::max(0, w - 28);
+    constexpr int stageWidth = 142;
+    constexpr int utilityWidth = 184;
+    constexpr int sectionGap = 8;
+    const int waveWidth = std::max(0, innerWidth - stageWidth * 2 - utilityWidth - sectionGap * 3);
+    int x = innerX;
+    masterInputMeter_.setBounds(x + 2, masterY + 17, 48, masterH - 22);
+    inGainKnob_.setBounds(x + 56, masterY + 7, 78, masterH - 12);
+    x += stageWidth + sectionGap;
+    waveform_.setBounds(x, masterY + 7, waveWidth, masterH - 14);
+    x += waveWidth + sectionGap;
+    outGainKnob_.setBounds(x + 4, masterY + 7, 78, masterH - 12);
+    masterOutputMeter_.setBounds(x + 88, masterY + 17, 48, masterH - 22);
+    x += stageWidth + sectionGap;
+    analogModeBtn_.setBounds(x + 4, masterY + 10, 78, 23);
+    globalBypassBtn_.setBounds(x + 4, masterY + 44, 76, 25);
+    resetBtn_.setBounds(x + 86, masterY + 44, 72, 25);
 }

@@ -4,6 +4,8 @@ Plugin **VST3** y aplicación **Standalone** de procesamiento vocal profesional 
 
 Distribuido bajo licencia **AGPL-3.0** con código fuente abierto y cero dependencias comerciales o de pago.
 
+La interfaz abre en **900 × 600 px**, se puede redimensionar y organiza los módulos en pestañas compactas para ajustarse a pantallas de escritorio habituales.
+
 ## Cadena DSP en Tiempo Real (Latencia 0 muestras)
 
 1. **Input Stage**: Ganancia de entrada suavizada (`-24` a `+12 dB`), medidor estéreo `L/R` e indicador de clipping independiente con reinicio por clic.
