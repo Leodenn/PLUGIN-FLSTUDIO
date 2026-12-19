@@ -47,6 +47,18 @@ if(LMF_ENABLE_RNNOISE)
     file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/rnnoise-config")
     file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/rnnoise-config/config.h"
 "#define HAVE_STDINT_H 1\n")
+    if(MSVC)
+        file(READ "${rnnoise_SOURCE_DIR}/src/celt_lpc.c" RNNOISE_CELT_LPC)
+        string(REPLACE "opus_val16 xx[n];" "opus_val16 xx[512];" RNNOISE_CELT_LPC "${RNNOISE_CELT_LPC}")
+        file(WRITE "${rnnoise_SOURCE_DIR}/src/celt_lpc.c" "${RNNOISE_CELT_LPC}")
+
+        file(READ "${rnnoise_SOURCE_DIR}/src/pitch.c" RNNOISE_PITCH)
+        string(REPLACE "opus_val16 x_lp4[len>>2];" "opus_val16 x_lp4[512];" RNNOISE_PITCH "${RNNOISE_PITCH}")
+        string(REPLACE "opus_val16 y_lp4[lag>>2];" "opus_val16 y_lp4[512];" RNNOISE_PITCH "${RNNOISE_PITCH}")
+        string(REPLACE "opus_val32 xcorr[max_pitch>>1];" "opus_val32 xcorr[512];" RNNOISE_PITCH "${RNNOISE_PITCH}")
+        string(REPLACE "opus_val32 yy_lookup[maxperiod+1];" "opus_val32 yy_lookup[1025];" RNNOISE_PITCH "${RNNOISE_PITCH}")
+        file(WRITE "${rnnoise_SOURCE_DIR}/src/pitch.c" "${RNNOISE_PITCH}")
+    endif()
 
     add_library(lmfrnnoise STATIC
         "${rnnoise_SOURCE_DIR}/src/denoise.c"
@@ -63,6 +75,9 @@ if(LMF_ENABLE_RNNOISE)
         "${CMAKE_CURRENT_BINARY_DIR}/rnnoise-config"
     )
     target_compile_definitions(lmfrnnoise PRIVATE HAVE_CONFIG_H=1)
+    if(MSVC)
+        target_compile_definitions(lmfrnnoise PRIVATE _USE_MATH_DEFINES)
+    endif()
     set_target_properties(lmfrnnoise PROPERTIES POSITION_INDEPENDENT_CODE ON)
 endif()
 
