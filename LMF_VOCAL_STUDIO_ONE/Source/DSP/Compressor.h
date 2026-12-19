@@ -29,6 +29,8 @@ private:
 
     float attackCoeff_ = 0.9f;
     float releaseCoeff_ = 0.99f;
+    float detectorCoeff_ = 0.99f;
+    float detectorPower_ = 0.0f;
     float envelopeDb_ = -96.0f;
     float currentGrDb_ = 0.0f;
 

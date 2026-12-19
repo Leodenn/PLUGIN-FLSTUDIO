@@ -5,12 +5,14 @@ namespace lmf::dsp {
 void Compressor::prepare(double sampleRate, int /*maxBlockSize*/) noexcept {
     sampleRate_ = std::max(8000.0, sampleRate);
     makeupSmooth_.prepare(sampleRate_, 12.0f);
+    detectorCoeff_ = timeMsToCoeff(sampleRate_, 10.0f);
     setParameters(params_);
     makeupSmooth_.setCurrentAndTarget(dbToLinear(params_.makeupGainDb));
     reset();
 }
 
 void Compressor::reset() noexcept {
+    detectorPower_ = 0.0f;
     envelopeDb_ = -96.0f;
     currentGrDb_ = 0.0f;
     makeupSmooth_.setCurrentAndTarget(dbToLinear(params_.makeupGainDb));
@@ -55,6 +57,7 @@ void Compressor::process(float* const* channels, int numChannels, int numSamples
 
     if (!params_.active) {
         currentGrDb_ = 0.0f;
+        detectorPower_ = 0.0f;
         envelopeDb_ = -96.0f;
         makeupSmooth_.setCurrentAndTarget(dbToLinear(params_.makeupGainDb));
         return;
@@ -68,7 +71,10 @@ void Compressor::process(float* const* channels, int numChannels, int numSamples
             peak = std::max(peak, std::abs(sanitizeAudio(channels[ch][i])));
         }
 
-        const float inputDb = linearToDb(peak);
+        const float detectorTargetPower = peak * peak;
+        detectorPower_ = flushDenormal(detectorCoeff_ * detectorPower_
+                                      + (1.0f - detectorCoeff_) * detectorTargetPower);
+        const float inputDb = linearToDb(std::sqrt(std::max(0.0f, detectorPower_)));
         const float targetGrDb = computeGainReductionDb(inputDb);
 
         const float coeff = (targetGrDb > envelopeDb_) ? attackCoeff_ : releaseCoeff_;
